@@ -1,0 +1,18 @@
+# IDEs
+.idea/
+.vscode/
+
+# Build output
+build/
+build-*/
+_build/
+cmake-build-*/
+
+# Third-party sources fetched by hand (see README)
+deps/*
+!deps/.gitkeep
+
+# Doxygen output (generated from the source root with: doxygen doc/Doxyfile)
+doc/html/
+doc/xml/
+doc/doxygen-warnings.txt

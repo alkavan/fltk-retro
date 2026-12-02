@@ -1,0 +1,73 @@
+# SPDX-FileCopyrightText: 2026 Igal Alkon
+# SPDX-License-Identifier: BSD-2-Clause
+
+# Linux/X11: build without warnings, run the tests under Xvfb, and check that
+# the API docs build without Doxygen warnings. A GitHub Release is created
+# when a v* tag is pushed, after that job succeeds.
+
+name: CI
+
+on:
+  push:
+    branches:
+      - '*.x'
+      - '*.x-dev'
+    tags: ['v*']
+  pull_request:
+    branches:
+      - '*.x'
+      - '*.x-dev'
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ninja-build doxygen xvfb \
+            libx11-dev libxext-dev libxft-dev libxinerama-dev libxcursor-dev \
+            libxrender-dev libxfixes-dev libfontconfig1-dev \
+            libgl1-mesa-dev libglu1-mesa-dev
+
+      - name: Fetch FLTK
+        run: git clone --branch release-1.4.5 --depth 1 https://github.com/fltk/fltk.git deps/fltk
+
+      - name: Configure
+        run: >
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          -DFLTK_BACKEND_WAYLAND=OFF
+
+      - name: Build (no warnings outside deps/)
+        run: |
+          cmake --build build 2>&1 | tee build.log
+          if grep 'warning:' build.log | grep -v '/deps/'; then
+            exit 1
+          fi
+
+      - name: Test
+        run: xvfb-run -a ctest --test-dir build --output-on-failure
+
+      - name: API docs
+        run: |
+          cmake --build build --target doc
+          if [ -s doc/doxygen-warnings.txt ]; then
+            cat doc/doxygen-warnings.txt
+            exit 1
+          fi
+
+  release:
+    needs: linux
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes --title "$GITHUB_REF_NAME"

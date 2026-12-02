@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: 2026 Igal Alkon
+# SPDX-License-Identifier: BSD-2-Clause
+
+# Installed package config for the FLTKRetro toolkit.
+# Consumers: find_package(FLTKRetro REQUIRED) then
+# target_link_libraries(... FLTKRetro::FLTKRetro)
+#
+# FLTKRetro links fltk::fltk publicly, so FLTK 1.4 must be found (CMake
+# CONFIG package, not the older FindFLTK module) before the exported
+# target is loaded. When this package was built with the bundled
+# deps/fltk, that FLTK is installed into the same prefix and is found
+# first. When it was built with RETRO_SYSTEM_FLTK, a system FLTK 1.4
+# CONFIG package is required on the search path.
+
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+
+set(_RETRO_SYSTEM_FLTK "@RETRO_SYSTEM_FLTK@")
+if(_RETRO_SYSTEM_FLTK)
+    find_dependency(FLTK 1.4 CONFIG)
+else()
+    # The bundled FLTK is installed into the same prefix as this package.
+    find_package(FLTK 1.4 CONFIG REQUIRED
+        HINTS
+            "${PACKAGE_PREFIX_DIR}"
+            "@PACKAGE_CMAKE_INSTALL_DATADIR@/fltk"
+            "@PACKAGE_CMAKE_INSTALL_LIBDIR@/cmake/FLTK"
+        NO_DEFAULT_PATH)
+endif()
+unset(_RETRO_SYSTEM_FLTK)
+
+# The static library records Fontconfig::Fontconfig in its link
+# interface when the bundled fonts are loaded through fontconfig.
+set(_RETRO_HAVE_FONTCONFIG "@Fontconfig_FOUND@")
+if(_RETRO_HAVE_FONTCONFIG)
+    find_dependency(Fontconfig)
+endif()
+unset(_RETRO_HAVE_FONTCONFIG)
+
+include("${CMAKE_CURRENT_LIST_DIR}/FLTKRetroTargets.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/FLTKRetroInstall.cmake")
+
+# retro_install() copies the fonts installed with this package.
+set_property(GLOBAL PROPERTY RETRO_FONTS_DIR "@PACKAGE_RETRO_FONTS_INSTALL_DIR@")

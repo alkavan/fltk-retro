@@ -1,0 +1,170 @@
+// SPDX-FileCopyrightText: 2026 Igal Alkon
+// SPDX-License-Identifier: BSD-2-Clause
+
+// Button face geometry, the parent color filled behind a pressed face, and
+// the focus ring (1 px inside the face, following it when the face is down).
+// style() picks the box that draws that face for every push-button kind.
+// A light button keeps a raised face (the lamp shows its state). No display
+// needed: the geometry is pure, and the widgets are styled, never shown.
+
+#include "retro_test.h"
+
+#include <FLTKRetro/FLTKRetro_Default_Button.H>
+#include <FLTKRetro/fltkr_metrics.H>
+#include <FLTKRetro/fltkr_theme.H>
+
+#include <FL/Fl_Button.H>
+#include <FL/Fl_Group.H>
+#include <FL/Fl_Light_Button.H>
+#include <FL/Fl_Repeat_Button.H>
+#include <FL/Fl_Toggle_Button.H>
+
+using FLTKRetro::Default_Button;
+using FLTKRetro::Rect;
+using FLTKRetro::Role;
+using FLTKRetro::button_behind;
+using FLTKRetro::button_face;
+using FLTKRetro::button_focus_rect;
+using FLTKRetro::fl;
+using FLTKRetro::init_theme;
+using FLTKRetro::style;
+namespace m = FLTKRetro::metrics;
+
+namespace {
+
+RETRO_TEST(button, face_geometry)
+{
+    const m::Grid g = m::make_grid(8, 16);
+    m::set_grid(g);
+    CHECK(g.shadow == 3 && g.button_h == 25);
+
+    const int S = g.shadow, bw = 80, bh = g.button_h;
+    const Rect box{.x = 10, .y = 20, .w = bw, .h = bh};
+    const Rect raised = button_face(box, false);
+    const Rect down = button_face(box, true);
+    CHECK((raised == Rect{.x = 10, .y = 20, .w = bw - S, .h = bh - S}));
+    CHECK((down == Rect{.x = 10 + S, .y = 20 + S, .w = bw - S, .h = bh - S}));
+    CHECK(raised.w == down.w && raised.h == down.h);
+    CHECK(down.x - raised.x == S && down.y - raised.y == S);
+
+    // A box too small for a shadow has no face.
+    CHECK((button_face({.x = 0, .y = 0, .w = S, .h = bh}, false) == Rect{}));
+    CHECK((button_face({.x = 0, .y = 0, .w = bw, .h = S}, true) == Rect{}));
+
+    const m::Grid big = m::make_grid(16, 32);
+    m::set_grid(big);
+    const int Sb = big.shadow;
+    CHECK(Sb > S);
+    const Rect box_big{.x = 0, .y = 0, .w = 120, .h = big.button_h};
+    const Rect down_big = button_face(box_big, true);
+    CHECK(down_big.x == Sb && down_big.y == Sb);
+    CHECK(down_big.w == 120 - Sb && down_big.h == big.button_h - Sb);
+    m::set_grid(g);
+}
+
+RETRO_TEST(button, focus_rect)
+{
+    const m::Grid g = m::make_grid(8, 16);
+    m::set_grid(g);
+    const int S = g.shadow, bw = 80, bh = g.button_h;
+    const Rect box{.x = 10, .y = 20, .w = bw, .h = bh};
+
+    const Rect raised = button_face(box, false);
+    const Rect ring = button_focus_rect(box, false);
+    CHECK(ring.x == raised.x + 1 && ring.y == raised.y + 1);
+    CHECK(ring.w == raised.w - 2 && ring.h == raised.h - 2);
+    // Even inset: the same 1 px margin on every side of the face.
+    CHECK(ring.x - raised.x == (raised.x + raised.w) - (ring.x + ring.w));
+    CHECK(ring.y - raised.y == (raised.y + raised.h) - (ring.y + ring.h));
+
+    const Rect down = button_face(box, true);
+    const Rect down_ring = button_focus_rect(box, true);
+    CHECK(down_ring.x == down.x + 1 && down_ring.y == down.y + 1);
+    CHECK(down_ring.w == down.w - 2 && down_ring.h == down.h - 2);
+    CHECK(down_ring.x - ring.x == S && down_ring.y - ring.y == S);
+
+    CHECK((button_focus_rect({.x = 0, .y = 0, .w = S + 2, .h = bh}, false) == Rect{}));
+
+    const m::Grid big = m::make_grid(16, 32);
+    m::set_grid(big);
+    const Rect box_big{.x = 0, .y = 0, .w = 120, .h = big.button_h};
+    const Rect face_big = button_face(box_big, true);
+    const Rect ring_big = button_focus_rect(box_big, true);
+    CHECK(ring_big.x == face_big.x + 1 && ring_big.w == face_big.w - 2);
+    m::set_grid(g);
+}
+
+RETRO_TEST(button, behind_color)
+{
+    CHECK(init_theme("classic"));
+    CHECK(button_behind(nullptr) == fl(Role::DialogBg));
+
+    Fl_Group root(0, 0, 200, 80);
+    root.box(FL_FLAT_BOX);
+    root.color(fl(Role::WinBg));
+    root.begin();
+    Fl_Group hole(0, 0, 200, 80);
+    hole.box(FL_NO_BOX);
+    hole.begin();
+    Fl_Group panel(0, 0, 200, 80);
+    panel.box(FL_FLAT_BOX);
+    panel.color(fl(Role::DialogBg));
+    panel.begin();
+    Fl_Button btn(10, 10, 80, m::button_h());
+    panel.end();
+    hole.end();
+    root.end();
+
+    CHECK(fl(Role::WinBg) != fl(Role::DialogBg));
+    CHECK(button_behind(&btn) == fl(Role::DialogBg));   // skips the FL_NO_BOX hole
+    CHECK(button_behind(&panel) == fl(Role::WinBg));
+    CHECK(button_behind(&hole) == fl(Role::WinBg));
+    CHECK(button_behind(&root) == fl(Role::DialogBg));  // no boxed ancestor
+
+    Fl_Group bare(0, 0, 100, 40);
+    bare.box(FL_NO_BOX);
+    bare.begin();
+    Fl_Button orphan(0, 0, 80, m::button_h());
+    bare.end();
+    CHECK(button_behind(&orphan) == fl(Role::DialogBg));
+}
+
+RETRO_TEST(button, style)
+{
+    CHECK(init_theme("classic"));
+    Fl_Group group(0, 0, 200, 80);
+    group.begin();
+    auto *push = new Fl_Button(0, 0, 80, m::button_h(), "&OK");
+    auto *toggle = new Fl_Toggle_Button(80, 0, 80, m::button_h(), "&Toggle");
+    auto *repeat = new Fl_Repeat_Button(0, 30, 80, m::button_h(), "&Repeat");
+    auto *lamp = new Fl_Light_Button(80, 30, 80, m::button_h(), "&Lamp");
+    auto *ok = new Default_Button(160, 0, 40, m::button_h(), "OK");
+    group.end();
+    style(&group);
+
+    CHECK(push->box() == FLTKRetro::BUTTON_BOX());
+    CHECK(push->down_box() == FLTKRetro::BUTTON_DOWN_BOX());
+    CHECK(push->color() == fl(Role::ButtonFace));
+    CHECK(push->selection_color() == fl(Role::ButtonDown));
+
+    CHECK(toggle->box() == FLTKRetro::BUTTON_BOX());
+    CHECK(toggle->down_box() == FLTKRetro::BUTTON_DOWN_BOX());
+    CHECK(toggle->selection_color() == fl(Role::ButtonDown));
+
+    CHECK(repeat->box() == FLTKRetro::BUTTON_BOX());
+    CHECK(repeat->down_box() == FLTKRetro::BUTTON_DOWN_BOX());
+
+    // The lamp, not the face, shows the value: FLTK's lamp path, raised box.
+    CHECK(lamp->box() == FLTKRetro::BUTTON_BOX());
+    CHECK(lamp->down_box() == FL_NO_BOX);
+    CHECK(lamp->color() == fl(Role::ButtonFace));
+    CHECK(lamp->selection_color() == fl(Role::LampOn));
+
+    CHECK(ok->box() == FLTKRetro::BUTTON_BOX());
+    CHECK(ok->down_box() == FLTKRetro::BUTTON_DOWN_BOX());
+    CHECK(ok->color() == fl(Role::ButtonDefaultFace));
+    CHECK(ok->selection_color() == fl(Role::ButtonDown));
+}
+
+} // namespace
+

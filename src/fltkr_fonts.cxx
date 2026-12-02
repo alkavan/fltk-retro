@@ -1,0 +1,294 @@
+// SPDX-FileCopyrightText: 2026 Igal Alkon
+// SPDX-License-Identifier: BSD-2-Clause
+
+// Font files are added to the system font library for this process only, then
+// FLTK opens them by family name like any installed font.
+
+#include <FLTKRetro/fltkr_fonts.H>
+
+#include <FLTKRetro/fltkr_metrics.H>
+#include "common.h"
+
+#include <FL/Fl.H>
+#include <FL/Fl_Tooltip.H>
+#include <FL/fl_ask.H>
+#include <FL/fl_draw.H>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <cstdlib>
+#include <filesystem>
+#include <map>
+#include <set>
+#include <string_view>
+#include <system_error>
+
+#if defined(_WIN32)
+#include <windows.h>
+#elif defined(__APPLE__)
+#include <mach-o/dyld.h>
+#endif
+#if !defined(_WIN32) && defined(RETRO_HAVE_FONTCONFIG)
+#include <fontconfig/fontconfig.h>
+#endif
+
+namespace FLTKRetro {
+
+namespace {
+namespace fs = std::filesystem;
+
+std::string g_vendor;
+
+// Directory of the running program, or empty if it cannot be found.
+fs::path exe_dir()
+{
+#if defined(_WIN32)
+    std::wstring buf(MAX_PATH, L'\0');
+    for (;;) {
+        const DWORD n = GetModuleFileNameW(nullptr, buf.data(), static_cast<DWORD>(buf.size()));
+        if (n == 0) {
+            return {};
+        }
+        if (n < buf.size()) {
+            buf.resize(n);
+            break;
+        }
+        buf.resize(buf.size() * 2);
+    }
+    return fs::path(buf).parent_path();
+#elif defined(__APPLE__)
+    uint32_t size = 0;
+    _NSGetExecutablePath(nullptr, &size);
+    std::string buf(size, '\0');
+    if (size == 0 || _NSGetExecutablePath(buf.data(), &size) != 0) {
+        return {};
+    }
+    buf.resize(std::char_traits<char>::length(buf.c_str()));
+    std::error_code ec;
+    const fs::path exe = fs::weakly_canonical(buf, ec);
+    return ec ? fs::path() : exe.parent_path();
+#elif defined(__linux__)
+    std::error_code ec;
+    const fs::path exe = fs::read_symlink("/proc/self/exe", ec);
+    return ec ? fs::path() : exe.parent_path();
+#else
+    return {};
+#endif
+}
+
+void add_dir(std::vector<std::string> &dirs, const fs::path &dir)
+{
+    if (const std::string s = dir.lexically_normal().string();
+        !s.empty() && std::ranges::find(dirs, s) == dirs.end()) {
+        dirs.push_back(s);
+    }
+}
+
+// Font numbers: the current face is THEME_FONT; every face also has its own
+// number after it (for previews), in font_faces() order.
+constexpr Fl_Font THEME_FONT = FL_FREE_FONT;
+
+const Font_Face *g_face = nullptr;
+Fl_Fontsize g_size = 16;
+
+// Add a font file for this process. True when the system took it.
+bool register_file(const std::string &path)
+{
+#if defined(_WIN32)
+    return AddFontResourceExA(path.c_str(), FR_PRIVATE, nullptr) > 0;
+#elif defined(RETRO_HAVE_FONTCONFIG)
+    return FcConfigAppFontAddFile(nullptr, reinterpret_cast<const FcChar8 *>(path.c_str())) == FcTrue;
+#else
+    (void)path;
+    return false;   // no way to add a font file: use an installed copy, or courier
+#endif
+}
+
+// Find and register a face's file once. True if the face can be used.
+bool load(const Font_Face &f, std::string *error)
+{
+    static std::set<std::string> loaded;
+    if (!*f.file || loaded.contains(f.id)) {
+        return true;
+    }
+    std::error_code ec;
+    for (const std::string &dir : font_dirs()) {
+        if (const fs::path p = fs::path(dir) / f.file;
+            fs::is_regular_file(p, ec) && register_file(p.string())) {
+            loaded.insert(f.id);
+            return true;
+        }
+    }
+    if (error) {
+        *error = std::string("cannot load ") + f.file + " (set RETRO_FONT_DIR to the fonts directory)";
+    }
+    return false;
+}
+
+// FLTK font names start with a style letter; ' ' is regular. The string must
+// live as long as FLTK uses it.
+const char *fltk_name(const Font_Face &f)
+{
+    static std::map<std::string, std::string> names;
+    std::string &n = names[f.id];
+    if (n.empty()) {
+        n = std::string(" ") + f.family;
+    }
+    return n.c_str();
+}
+
+} // namespace
+
+namespace detail {
+
+void set_asset_vendor(const std::string &vendor) { g_vendor = vendor; }
+
+} // namespace detail
+
+const std::vector<Font_Face> &font_faces()
+{
+    static const std::vector<Font_Face> faces = {
+        {.id = "vga8x16", .name = "IBM VGA 8x16", .family = "PxPlus IBM VGA 8x16", .file = "PxPlus_IBM_VGA_8x16.ttf", .size = 16},
+        {.id = "vga9x16", .name = "IBM VGA 9x16", .family = "PxPlus IBM VGA 9x16", .file = "PxPlus_IBM_VGA_9x16.ttf", .size = 16},
+        {.id = "vga8x14", .name = "IBM VGA 8x14", .family = "PxPlus IBM VGA 8x14", .file = "PxPlus_IBM_VGA_8x14.ttf", .size = 16},
+        {.id = "vga9x14", .name = "IBM VGA 9x14", .family = "PxPlus IBM VGA 9x14", .file = "PxPlus_IBM_VGA_9x14.ttf", .size = 16},
+        {.id = "vga9x8", .name = "IBM VGA 9x8", .family = "PxPlus IBM VGA 9x8", .file = "PxPlus_IBM_VGA_9x8.ttf", .size = 8},
+        {.id = "courier", .name = "Courier (FLTK)", .family = "", .file = "", .size = 14},
+    };
+    return faces;
+}
+
+const Font_Face *find_font(const std::string &id)
+{
+    for (const Font_Face &f : font_faces()) {
+        if (id == f.id) {
+            return &f;
+        }
+    }
+    return nullptr;
+}
+
+bool sharp_sizes_only(const Font_Face &f) { return *f.file != '\0'; }
+
+bool font_size_ok(const Font_Face &f, const int size)
+{
+    if (size < FONT_SIZE_MIN || size > FONT_SIZE_MAX) {
+        return false;
+    }
+    return !sharp_sizes_only(f) || size % f.size == 0;
+}
+
+std::vector<int> font_sizes(const Font_Face &f)
+{
+    std::vector<int> sizes;
+    for (int s = FONT_SIZE_MIN; s <= FONT_SIZE_MAX; ++s) {
+        if (font_size_ok(f, s)) {
+            sizes.push_back(s);
+        }
+    }
+    return sizes;
+}
+
+std::string font_sizes_text(const Font_Face &f)
+{
+    if (!sharp_sizes_only(f)) {
+        return std::to_string(FONT_SIZE_MIN) + ".." + std::to_string(FONT_SIZE_MAX);
+    }
+    std::string text;
+    for (const int s : font_sizes(f)) {
+        text += (text.empty() ? "" : ", ") + std::to_string(s);
+    }
+    return text;
+}
+
+std::vector<std::string> font_dirs()
+{
+    std::vector<std::string> dirs;
+    if (const char *env = std::getenv("RETRO_FONT_DIR"); env && *env) {
+        add_dir(dirs, env);
+    }
+    if (const fs::path exe = exe_dir(); !exe.empty()) {
+        add_dir(dirs, exe / "fonts");
+        if (!g_vendor.empty() && g_vendor.find_first_of("/\\") == std::string::npos) {
+            add_dir(dirs, exe / ".." / "share" / g_vendor / "fonts");
+        }
+    }
+#ifdef RETRO_SOURCE_FONT_DIR
+    add_dir(dirs, RETRO_SOURCE_FONT_DIR);
+#endif
+    return dirs;
+}
+
+Fl_Font load_font(const std::string &id, std::string *error)
+{
+    const Font_Face *f = find_font(id);
+    if (!f) {
+        if (error) {
+            *error = "unknown font '" + id + "'";
+        }
+        return -1;
+    }
+    if (!load(*f, error)) {
+        return -1;
+    }
+    const Fl_Font n = THEME_FONT + 1 + static_cast<Fl_Font>(f - font_faces().data());
+    if (*f->file) {
+        Fl::set_font(n, fltk_name(*f));
+    }
+    else {
+        Fl::set_font(n, FL_COURIER);
+    }
+    return n;
+}
+
+bool set_font(const std::string &id, int size, std::string *error)
+{
+    const Font_Face *f = find_font(id);
+    if (!f) {
+        if (error) {
+            *error = "unknown font '" + id + "'";
+        }
+        return false;
+    }
+    if (size == 0) {
+        size = f->size;
+    }
+    if (!font_size_ok(*f, size)) {
+        if (error) {
+            *error = std::string(f->name) + " sizes are " + font_sizes_text(*f) + " (got " +
+                     std::to_string(size) + ")";
+        }
+        return false;
+    }
+    const Fl_Font n = load_font(id, error);
+    if (n < 0) {
+        return false;
+    }
+    Fl::set_font(THEME_FONT, n);
+    // FLTK's default font (dialogs we did not build, tooltips) is the theme font too.
+    Fl::set_font(FL_HELVETICA, THEME_FONT);
+    Fl::set_font(FL_HELVETICA_BOLD, THEME_FONT);
+    g_face = f;
+    g_size = size;
+    FL_NORMAL_SIZE = size;
+
+    // The character cell sets the grid.
+    fl_font(THEME_FONT, size);
+    const int cell_w = static_cast<int>(std::lround(fl_width("M")));
+    metrics::set_grid(metrics::make_grid(cell_w, fl_height()));
+
+    Fl::scrollbar_size(metrics::scrollbar());
+    Fl::menu_linespacing(metrics::row_h() - metrics::char_h() + 2);
+    fl_message_font(THEME_FONT, size);
+    Fl_Tooltip::font(THEME_FONT);
+    Fl_Tooltip::size(size);
+    detail::register_boxtypes();   // the button shadow follows the cell
+    return true;
+}
+
+const Font_Face &font_face() { return g_face ? *g_face : font_faces().front(); }
+Fl_Font font() { return THEME_FONT; }
+Fl_Fontsize font_size() { return g_size; }
+
+} // namespace FLTKRetro

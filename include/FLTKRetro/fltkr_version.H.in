@@ -1,0 +1,52 @@
+// SPDX-FileCopyrightText: 2026 Igal Alkon
+// SPDX-License-Identifier: BSD-2-Clause
+
+/**
+ * @file
+ * The FLTK Retro version, at compile time and at run time.
+ *
+ * CMake generates this header from `fltkr_version.H.in` with the version
+ * of the `project()` call. Compare the macros (the headers an application
+ * was compiled with) with @ref FLTKRetro::version_number (the library it is
+ * linked with) to detect a mismatch.
+ *
+ * @code
+ * if (FLTKRetro::version_number() != FLTKRETRO_VERSION_NUMBER) {
+ *     std::fprintf(stderr, "built with FLTK Retro %s, running %s\n",
+ *                  FLTKRETRO_VERSION_STRING, FLTKRetro::version());
+ * }
+ * @endcode
+ */
+
+#pragma once
+
+/** Major version: incompatible API changes. */
+#define FLTKRETRO_VERSION_MAJOR @FLTKRetro_VERSION_MAJOR@
+
+/** Minor version: compatible additions. */
+#define FLTKRETRO_VERSION_MINOR @FLTKRetro_VERSION_MINOR@
+
+/** Patch version: compatible fixes. */
+#define FLTKRETRO_VERSION_PATCH @FLTKRetro_VERSION_PATCH@
+
+/** The version as `"MAJOR.MINOR.PATCH"`. */
+#define FLTKRETRO_VERSION_STRING "@FLTKRetro_VERSION@"
+
+/** The version as one number: `MAJOR * 10000 + MINOR * 100 + PATCH`. */
+#define FLTKRETRO_VERSION_NUMBER @FLTKRETRO_VERSION_NUMBER@
+
+namespace FLTKRetro {
+
+/**
+ * Version of the linked library.
+ * @return The version as `"MAJOR.MINOR.PATCH"`; never null.
+ */
+const char *version();
+
+/**
+ * Version of the linked library as one number.
+ * @return `MAJOR * 10000 + MINOR * 100 + PATCH`.
+ */
+int version_number();
+
+} // namespace FLTKRetro
