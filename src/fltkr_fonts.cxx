@@ -18,6 +18,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <deque>
 #include <filesystem>
 #include <map>
 #include <set>
@@ -86,8 +87,18 @@ void add_dir(std::vector<std::string> &dirs, const fs::path &dir)
 }
 
 // Font numbers: the current face is THEME_FONT; every face also has its own
-// number after it (for previews), in font_faces() order.
+// number after it (for widgets and previews), in font_faces() order.
 constexpr Fl_Font THEME_FONT = FL_FREE_FONT;
+
+// The list never reallocates (references into it stay valid), so it holds at
+// most this many faces.
+constexpr std::size_t MAX_FACES = 32;
+
+// The strings of the faces added with add_font(); a deque keeps them in place.
+struct Owned_Face {
+    std::string id, name, family, file;
+};
+std::deque<Owned_Face> g_owned;
 
 const Font_Face *g_face = nullptr;
 Fl_Fontsize g_size = 16;
@@ -146,18 +157,28 @@ void set_asset_vendor(const std::string &vendor) { g_vendor = vendor; }
 
 } // namespace detail
 
-const std::vector<Font_Face> &font_faces()
+namespace {
+
+std::vector<Font_Face> &faces()
 {
-    static const std::vector<Font_Face> faces = {
-        {.id = "vga8x16", .name = "IBM VGA 8x16", .family = "PxPlus IBM VGA 8x16", .file = "PxPlus_IBM_VGA_8x16.ttf", .size = 16},
-        {.id = "vga9x16", .name = "IBM VGA 9x16", .family = "PxPlus IBM VGA 9x16", .file = "PxPlus_IBM_VGA_9x16.ttf", .size = 16},
-        {.id = "vga8x14", .name = "IBM VGA 8x14", .family = "PxPlus IBM VGA 8x14", .file = "PxPlus_IBM_VGA_8x14.ttf", .size = 16},
-        {.id = "vga9x14", .name = "IBM VGA 9x14", .family = "PxPlus IBM VGA 9x14", .file = "PxPlus_IBM_VGA_9x14.ttf", .size = 16},
-        {.id = "vga9x8", .name = "IBM VGA 9x8", .family = "PxPlus IBM VGA 9x8", .file = "PxPlus_IBM_VGA_9x8.ttf", .size = 8},
-        {.id = "courier", .name = "Courier (FLTK)", .family = "", .file = "", .size = 14},
-    };
-    return faces;
+    static std::vector<Font_Face> list = [] {
+        std::vector<Font_Face> v = {
+            {.id = "vga8x16", .name = "IBM VGA 8x16", .family = "PxPlus IBM VGA 8x16", .file = "PxPlus_IBM_VGA_8x16.ttf", .size = 16, .sharp_only = true},
+            {.id = "vga9x16", .name = "IBM VGA 9x16", .family = "PxPlus IBM VGA 9x16", .file = "PxPlus_IBM_VGA_9x16.ttf", .size = 16, .sharp_only = true},
+            {.id = "vga8x14", .name = "IBM VGA 8x14", .family = "PxPlus IBM VGA 8x14", .file = "PxPlus_IBM_VGA_8x14.ttf", .size = 16, .sharp_only = true},
+            {.id = "vga9x14", .name = "IBM VGA 9x14", .family = "PxPlus IBM VGA 9x14", .file = "PxPlus_IBM_VGA_9x14.ttf", .size = 16, .sharp_only = true},
+            {.id = "vga9x8", .name = "IBM VGA 9x8", .family = "PxPlus IBM VGA 9x8", .file = "PxPlus_IBM_VGA_9x8.ttf", .size = 8, .sharp_only = true},
+            {.id = "courier", .name = "Courier (FLTK)", .family = "", .file = "", .size = 14},
+        };
+        v.reserve(MAX_FACES);
+        return v;
+    }();
+    return list;
 }
+
+} // namespace
+
+const std::vector<Font_Face> &font_faces() { return faces(); }
 
 const Font_Face *find_font(const std::string &id)
 {
@@ -169,7 +190,7 @@ const Font_Face *find_font(const std::string &id)
     return nullptr;
 }
 
-bool sharp_sizes_only(const Font_Face &f) { return *f.file != '\0'; }
+bool sharp_sizes_only(const Font_Face &f) { return f.sharp_only; }
 
 bool font_size_ok(const Font_Face &f, const int size)
 {
@@ -218,6 +239,63 @@ std::vector<std::string> font_dirs()
     add_dir(dirs, RETRO_SOURCE_FONT_DIR);
 #endif
     return dirs;
+}
+
+
+namespace {
+
+bool fail(std::string *error, const std::string &reason)
+{
+    if (error) {
+        *error = reason;
+    }
+    return false;
+}
+
+bool plain_name(const std::string &s)
+{
+    return !s.empty() && s.find_first_of("/\\") == std::string::npos && s != "." && s != "..";
+}
+
+} // namespace
+
+bool add_font(const Font_Face &face, std::string *error)
+{
+    const std::string id = face.id ? face.id : "";
+    const std::string family = face.family ? face.family : "";
+    const std::string file = face.file ? face.file : "";
+    const std::string name = face.name && *face.name ? face.name : id;
+
+    if (id.empty() || id.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_") != std::string::npos) {
+        return fail(error, "font id '" + id + "' must be letters, digits, '-' and '_'");
+    }
+    if (find_font(id)) {
+        return fail(error, "font '" + id + "' is already registered");
+    }
+    if (family.empty()) {
+        return fail(error, "font '" + id + "' has no family name");
+    }
+    if (!plain_name(file)) {
+        return fail(error, "font '" + id + "': the file must be a file name in a font directory (got '" + file + "')");
+    }
+    if (face.size < FONT_SIZE_MIN || face.size > FONT_SIZE_MAX) {
+        return fail(error, "font '" + id + "': size " + std::to_string(face.size) + " is out of range " +
+                               std::to_string(FONT_SIZE_MIN) + ".." + std::to_string(FONT_SIZE_MAX));
+    }
+    if (faces().size() >= MAX_FACES) {
+        return fail(error, "too many fonts (at most " + std::to_string(MAX_FACES) + ")");
+    }
+
+    g_owned.push_back({id, name, family, file});
+    const Owned_Face &o = g_owned.back();
+    const Font_Face added = {.id = o.id.c_str(), .name = o.name.c_str(), .family = o.family.c_str(),
+                             .file = o.file.c_str(), .size = face.size, .sharp_only = face.sharp_only};
+    if (!load(added, error)) {
+        g_owned.pop_back();
+        return false;
+    }
+    faces().push_back(added);
+    return true;
 }
 
 Fl_Font load_font(const std::string &id, std::string *error)

@@ -8,7 +8,9 @@
  * Every label, menu, field, and editor uses this face. The IBM VGA faces are
  * TrueType files in `fonts/` (CC BY-SA 4.0, see `fonts/README.md`), registered
  * with the system font library FLTK draws with (fontconfig on X11, GDI on
- * Windows). `"courier"` is FLTK's own fixed font.
+ * Windows). `"courier"` is FLTK's own fixed font. An application can add faces
+ * of its own with @ref FLTKRetro::add_font. A widget can use any face in the
+ * list with @ref FLTKRetro::load_font, without changing the interface font.
  *
  * @code
  * FLTKRetro::set_font("vga9x16");        // its pixel-exact size, 16
@@ -25,20 +27,45 @@
 
 namespace FLTKRetro {
 
-/** One bundled or built-in face that can be used as the interface font. */
+/** One bundled, built-in, or registered face. */
 struct Font_Face {
     const char *id;       ///< Identifier for `--font` and @ref set_font, e.g. `"vga8x16"`.
     const char *name;     ///< Menu and dialog name, e.g. `"IBM VGA 8x16"`.
     const char *family;   ///< Family name in the font file; empty for courier.
     const char *file;     ///< File name in a font directory; empty for courier.
-    int size;             ///< Pixel-exact FLTK size (one font pixel per screen pixel).
+    int size;             ///< Pixel-exact FLTK size (one font pixel per screen pixel), or the default size.
+    bool sharp_only = false;   ///< true when only whole multiples of @ref size are accepted (bitmap faces).
 };
 
 /**
- * The built-in faces, with the default (`vga8x16`) first.
- * @return A reference to the static list; it never changes.
+ * The faces, with the default (`vga8x16`) first: the built-in ones, then those added with @ref FLTKRetro::add_font.
+ *
+ * References into the list stay valid when faces are added.
+ * @return A reference to the list.
  */
 const std::vector<Font_Face> &font_faces();
+
+/**
+ * Register a TrueType face so it can be used like a bundled one.
+ *
+ * The file is looked up in @ref font_dirs and added to the system font
+ * library for this process. Afterwards the face is in @ref font_faces, so
+ * @ref set_font, `--font`, the saved settings and @ref choose_font accept
+ * its id. Unless @ref Font_Face::sharp_only is set,
+ * every size in @ref FONT_SIZE_MIN .. @ref FONT_SIZE_MAX is accepted.
+ *
+ * Call it after constructing the @ref Application and before
+ * @ref Application::start, so the command line and the saved settings can
+ * name the face. Returns false, and nothing is registered, when the id is
+ * empty, not made of letters, digits, `-` and `_`, or already used, when
+ * @p face has no family or file, when its file is not a plain file name,
+ * when its size is out of range, when the file cannot be found or loaded,
+ * or when 32 faces are registered.
+ * @param[in] face The face; the strings are copied. An empty @c name is the id.
+ * @param[out] error Optional reason when the result is false.
+ * @return true if the face was registered.
+ */
+bool add_font(const Font_Face &face, std::string *error = nullptr);
 
 /**
  * Look up a face by @ref Font_Face::id.
@@ -55,10 +82,10 @@ constexpr int FONT_SIZE_MAX = 64;   ///< Largest accepted font size, in pixels.
  *
  * Bundled bitmap faces are drawn only at those sizes (16, 32, 48, 64 for
  * 8x16), where every font pixel is a square of screen pixels; any other size
- * would blur them. Other fonts (courier) take any size in
- * @ref FONT_SIZE_MIN .. @ref FONT_SIZE_MAX.
+ * would blur them. Other fonts (courier, registered outline faces) take any
+ * size in @ref FONT_SIZE_MIN .. @ref FONT_SIZE_MAX.
  * @param[in] f The face to test.
- * @return true when @p f has a font file (the bundled VGA faces).
+ * @return @ref Font_Face::sharp_only of @p f (true for the bundled VGA faces).
  */
 bool sharp_sizes_only(const Font_Face &f);
 
@@ -104,13 +131,16 @@ std::string font_sizes_text(const Font_Face &f);
 bool set_font(const std::string &id, int size = 0, std::string *error = nullptr);
 
 /**
- * A face's own FLTK font number, loading it if needed; for previews.
+ * A face's own FLTK font number, loading the file if needed.
  *
- * Drawing with the returned number does not change the interface font.
- * @param[in] id Face identifier.
+ * Use this when a widget should draw in a face other than the interface
+ * font (@ref set_font): pass the result to @c labelfont or @c textfont, and
+ * the face's @ref Font_Face::size to @c labelsize or @c textsize. Drawing
+ * with the returned number does not change the interface font.
+ * @param[in] id Face identifier, e.g. `"vga9x8"`.
  * @param[out] error Optional reason when the result is -1.
  * @return An @c Fl_Font, or -1 if the face cannot be loaded.
- * @see set_font
+ * @see set_font, find_font
  */
 Fl_Font load_font(const std::string &id, std::string *error = nullptr);
 

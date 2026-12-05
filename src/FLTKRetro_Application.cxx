@@ -117,6 +117,15 @@ namespace FLTKRetro {
     }
 
     int Args::parse(const int argc, char **argv, FILE *out, FILE *err) {
+        // Faces added with add_font() after the constructor are choices too.
+        for (Spec &s : specs_) {
+            if (s.id == "font" && !s.choices.empty()) {
+                s.choices.clear();
+                for (const Font_Face &f: font_faces()) {
+                    s.choices.emplace_back(f.id);
+                }
+            }
+        }
         std::vector<ProgramArg> args;
         std::deque<std::vector<const char *> > choices;
         std::deque<std::string> helps;

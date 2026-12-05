@@ -394,7 +394,7 @@ bool choose_font(std::string &id, int &size)
     Form f(Dialog::client_x(), Dialog::client_y(), d.client_w());
     FontDialog fd{};
     const int n = static_cast<int>(font_faces().size());
-    fd.faces = f.field<Fl_Hold_Browser>("&Font", n * (m::char_h() + 2) + 4);
+    fd.faces = f.field<Fl_Hold_Browser>("&Font", std::min(n, 10) * (m::char_h() + 2) + 4);   // scrolls past 10
     for (const Font_Face &face : font_faces()) {
         fd.faces->add(face.name);
     }

@@ -149,7 +149,7 @@ header. So `FLTKRetro::Pane` is always `<FLTKRetro/FLTKRetro_Pane.H>`, and
 | `FLTKRetro/fltkr_theme.H` | Roles, schemes, box and label types, `style()`, `form_hotkeys()` |
 | `FLTKRetro/fltkr_theme_file.H` | Theme files: parse, write, and the themes folder |
 | `FLTKRetro/fltkr_theme_editor.H` | `edit_themes()`, the theme editor dialog |
-| `FLTKRetro/fltkr_fonts.H` | Interface fonts: faces, `set_font()`, search path, loading |
+| `FLTKRetro/fltkr_fonts.H` | Interface fonts: faces, `set_font()`, `add_font()`, `load_font()`, search path, loading |
 | `FLTKRetro/fltkr_metrics.H` | The character-cell grid: bar and field heights, frames, minimum pane size |
 | `FLTKRetro/fltkr_art.H` | The About box logo (OpenGL or software) |
 | `FLTKRetro/fltkr_args.H` | Low-level command-line parser (`ProgramCmd`, `FLTKR_*` enumerators) |

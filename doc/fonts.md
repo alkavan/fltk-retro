@@ -32,6 +32,19 @@ FLTKRetro::set_font("vga9x16", 16);   // or font_faces(), font_face(), font_size
 win.refresh();                    // bars, panes and views on the new grid
 ```
 
+A widget can use any face in `font_faces()` without changing the interface
+font. `load_font(id)` is that face's `Fl_Font` (the file is loaded if needed);
+`find_font(id)->size` is its pixel-exact size, which `font_size_ok()` also
+accepts:
+
+```cpp
+const FLTKRetro::Font_Face *face = FLTKRetro::find_font("vga9x8");
+if (face) {
+    label->labelfont(FLTKRetro::load_font(face->id));
+    label->labelsize(face->size);   // 8
+}
+```
+
 `Application::start()` handles `--font NAME` and `--font-size N`, and
 `FLTKRetro::choose_font()` is a modal font dialog with a sample (Options > Font in
 the demo). After a font change `Main_Window::refresh()` makes every view again
@@ -50,6 +63,39 @@ Windows. `font_dirs()` searches, in order:
 An application installs itself and those fonts with one call, `retro_install`
 (`bin/<app>` and `share/<vendor>/fonts`). See
 [Using from another project](../README.md#using-from-another-project).
+
+
+## Your own faces
+
+An application adds a TrueType face with `add_font()`. The file is looked up
+in the same directories as the bundled ones (`font_dirs()`), so ship it next
+to the program (`fonts/`), in `share/<vendor>/fonts`, or point
+`$RETRO_FONT_DIR` at its folder.
+
+```cpp
+FLTKRetro::Application app({.name = "myapp", .title = "My App", .version = "1.0", .vendor = "Acme"});
+std::string error;
+if (!FLTKRetro::add_font({.id = "anonymous-pro", .name = "Anonymous Pro",
+                          .family = "Anonymous Pro", .file = "anonymous-pro.regular.ttf", .size = 14},
+                         &error)) {
+    std::fprintf(stderr, "myapp: %s\n", error.c_str());   // the face is simply not available
+}
+if (const int rc = app.start(argc, argv); rc >= 0) {
+    return rc;
+}
+```
+
+Call it after constructing the `Application` and before `start()`, so
+`--font`, the saved settings and the font dialogs can name the face. The
+`family` is the family name inside the file, as `fc-scan` prints it. A
+registered face takes every size from 6 to 64, unlike the bundled VGA bitmap
+faces (set `sharp_only` for a bitmap font that must stay on whole multiples of
+`size`). It appears in `font_faces()` and in the font dialog. `add_font()`
+returns false, with the reason in `error`, for a duplicate or malformed id, a
+missing or unloadable file, or a size out of range; nothing is registered then.
+
+The framework bundles only the IBM VGA fonts. A font an application adds
+keeps its own license, which the application ships with it.
 
 ## Platform notes
 

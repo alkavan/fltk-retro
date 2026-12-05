@@ -11,7 +11,7 @@ leaves unset are filled from the [saved settings](settings-and-data.md) (unless
 | `-h`, `--help` | Show help (headed by the title and version) and exit |
 | `-V`, `--version` | Show the version and exit |
 | `-s`, `--scheme NAME` | Color scheme: a built-in id (`classic`, `turbo`, `mono`, `synthwave84`, `phosphor-night`) or a theme of your own |
-| `-f`, `--font NAME` | Interface font: `vga8x16`, `vga9x16`, `vga8x14`, `vga9x14`, `vga9x8`, or `courier` |
+| `-f`, `--font NAME` | Interface font: `vga8x16`, `vga9x16`, `vga8x14`, `vga9x14`, `vga9x8`, `courier`, or a face added with `add_font()` |
 | `--font-size N` | Font size in pixels (default: the font's pixel-exact size). The IBM fonts take only multiples of that size |
 | `--size WxH` | Window size in pixels, for example `1280x800` |
 | `-l`, `--layout SPEC` | Pane layout of the application's views, for example `cols(project, editor, 0.25)` |
