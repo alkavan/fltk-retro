@@ -29,11 +29,11 @@ namespace FLTKRetro {
 
 /** One bundled, built-in, or registered face. */
 struct Font_Face {
-    const char *id;       ///< Identifier for `--font` and @ref set_font, e.g. `"vga8x16"`.
-    const char *name;     ///< Menu and dialog name, e.g. `"IBM VGA 8x16"`.
-    const char *family;   ///< Family name in the font file; empty for courier.
-    const char *file;     ///< File name in a font directory; empty for courier.
-    int size;             ///< Pixel-exact FLTK size (one font pixel per screen pixel), or the default size.
+    const char *id{};       ///< Identifier for `--font` and @ref set_font, e.g. `"vga8x16"`.
+    const char *name{};     ///< Menu and dialog name, e.g. `"IBM VGA 8x16"`.
+    const char *family{};   ///< Family name in the font file; empty for courier.
+    const char *file{};     ///< File name in a font directory; empty for courier.
+    int size{};             ///< Pixel-exact FLTK size (one font pixel per screen pixel), or the default size.
     bool sharp_only = false;   ///< true when only whole multiples of @ref size are accepted (bitmap faces).
 };
 
