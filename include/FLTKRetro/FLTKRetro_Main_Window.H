@@ -23,17 +23,17 @@ namespace FLTKRetro {
  * Keyboard shortcuts of the Window menu, as FLTK shortcut codes.
  *
  * The defaults are the ones the menu has always had, except Swap, which is
- * Ctrl+F7, and Swap with Previous, which is Shift+F7. Set a member to another
+ * F7, and Swap with Previous, which is Shift+F7. Set a member to another
  * code (for example `FL_F + 8`) to move a command, or to 0 to leave it
  * without a shortcut.
  */
 struct Window_Keys {
-    int split_columns = FL_CTRL + '\\';       ///< Split Vertically (side by side).
+    int split_columns = FL_CTRL + '\\';        ///< Split Vertically (side by side).
     int split_rows = FL_CTRL + '-';            ///< Split Horizontally (stacked).
     int zoom = FL_F + 5;                       ///< Zoom the active pane.
     int next = FL_F + 6;                       ///< Next pane.
     int previous = FL_SHIFT + FL_F + 6;        ///< Previous pane.
-    int swap = FL_CTRL + FL_F + 7;             ///< Swap with the next pane.
+    int swap = FL_F + 7;                       ///< Swap with the next pane.
     int swap_previous = FL_SHIFT + FL_F + 7;   ///< Swap with the previous pane.
     int rotate = 0;                            ///< Rotate Split.
     int equalize = 0;                          ///< Equal Sizes.
@@ -59,10 +59,13 @@ struct Key_Line {
 std::string shortcut_text(int shortcut);
 
 /**
- * Status-line hints for the Window-menu keys that are set in @p keys.
+ * Status-line hints for the Window-menu keys that appear on the footer.
  *
- * Each hint is `~key~ Label` with a short label (Zoom, Next, Prev, VSplit,
- * HSplit, Swap, SwapPrev, Close, ...). A key set to 0 is omitted.
+ * Each hint is `~key~ Label` with a short label, in this order: Zoom, Next,
+ * Swap, VSplit, Close, then Rotate / Equal / CloseAll when they have a
+ * shortcut. Previous pane, horizontal split, and Swap with Previous stay on
+ * the menu and in @ref standard_key_help, but are not listed here. A key set
+ * to 0 is omitted.
  * @param[in] keys The Window-menu shortcuts.
  * @return Hints in status-line order.
  */
@@ -139,12 +142,15 @@ public:
     [[nodiscard]] const Window_Keys &window_keys() const { return keys_; }
 
     /**
-     * Append status-line hints for the Window-menu keys that are set.
+     * Append status-line hints for Zoom, Next, Swap, VSplit, and Close (and
+     * Rotate / Equal / CloseAll when they have a shortcut).
      *
-     * Short labels, and a key set to 0 is omitted, so a changed or disabled
-     * shortcut is shown correctly. Call after @ref add_window_menu, where the
-     * hints should appear among the application's own. Clicks run the same
-     * commands as the menu; the keys themselves stay on the menu.
+     * Previous pane, horizontal split, and Swap with Previous stay on the
+     * menu and in the F1 help, but are left off the status line. A key set
+     * to 0 is omitted, so a changed or disabled shortcut is shown correctly.
+     * Call after @ref add_window_menu, where the hints should appear among
+     * the application's own. Clicks run the same commands as the menu; the
+     * keys themselves stay on the menu.
      */
     void add_window_hints() const;
 

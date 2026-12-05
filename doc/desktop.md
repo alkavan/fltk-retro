@@ -14,7 +14,7 @@ null if the desktop is empty.
 | Zoom / unzoom the active pane | F5 | the `[↑]` box on the frame |
 | Next / previous pane | F6 / Shift+F6 | click a pane |
 | Go to pane *n* | Alt+1 .. Alt+9 | |
-| Swap with the next pane | Ctrl+F7 | |
+| Swap with the next pane | F7 | |
 | Swap with the previous pane | Shift+F7 | |
 | Rotate the split (columns ↔ rows) | Window > Rotate Split | |
 | Equal sizes | Window > Equal Sizes | |
@@ -34,14 +34,16 @@ keys.zoom = 0;                    // F5 is free for the application
 keys.next = FL_F + 8;             // F6 moved to F8
 keys.previous = FL_SHIFT + FL_F + 8;
 win.add_window_menu("&Window", keys);
-win.add_window_hints();            // status line: the same keys, short labels
+win.add_window_hints();            // status line: Zoom, Next, Swap, VSplit, Close, ...
 ```
 
-`add_window_hints()` appends a hint for every key that is set (Zoom, Next,
-Prev, VSplit, HSplit, Swap, SwapPrev, Close, and Rotate / Equal / CloseAll
-when they have a shortcut). A key set to 0 is omitted, so the footer stays
-in sync with the menu. Put the call where those hints should appear among
-the application's own.
+`add_window_hints()` appends status-line hints for Zoom, Next, Swap, VSplit,
+Close, and Rotate / Equal / CloseAll when they have a shortcut (VSplit
+directly after Swap). Previous pane (Shift+F6), Swap with Previous
+(Shift+F7), and HSplit stay on the menu and in the F1 help
+(`standard_key_help()`), but are left off the status line. A key set to 0 is
+omitted, so the footer stays in sync with the menu. Put the call where those
+hints should appear among the application's own.
 
 `FLTKRetro::keys_help(lines)` shows a keyboard-help dialog with headings and
 aligned columns. `standard_key_help(keys)` builds the rows for the window

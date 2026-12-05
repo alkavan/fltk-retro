@@ -258,11 +258,8 @@ struct Hint_Spec {
 const Hint_Spec kStatus_hints[] = {
     {.member = &Window_Keys::zoom, .label = "Zoom", .run = [](Desktop *d) { d->zoom(); }},
     {.member = &Window_Keys::next, .label = "Next", .run = [](Desktop *d) { d->next(1); }},
-    {.member = &Window_Keys::previous, .label = "Prev", .run = [](Desktop *d) { d->next(-1); }},
-    {.member = &Window_Keys::split_columns, .label = "VSplit", .run = [](Desktop *d) { d->split(Split_Dir::Columns); }},
-    {.member = &Window_Keys::split_rows, .label = "HSplit", .run = [](Desktop *d) { d->split(Split_Dir::Rows); }},
     {.member = &Window_Keys::swap, .label = "Swap", .run = [](Desktop *d) { d->swap_next(); }},
-    {.member = &Window_Keys::swap_previous, .label = "SwapPrev", .run = [](Desktop *d) { d->swap_previous(); }},
+    {.member = &Window_Keys::split_columns, .label = "VSplit", .run = [](Desktop *d) { d->split(Split_Dir::Columns); }},
     {.member = &Window_Keys::close, .label = "Close", .run = [](Desktop *d) { d->close_active(); }},
     {.member = &Window_Keys::rotate, .label = "Rotate", .run = [](Desktop *d) { d->rotate(); }},
     {.member = &Window_Keys::equalize, .label = "Equal", .run = [](Desktop *d) { d->equalize(); }},

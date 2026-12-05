@@ -161,7 +161,7 @@ RETRO_TEST(desktop, swap_previous)
     CHECK(kinds() == std::vector<std::string>({"editor", "gallery", "output"}));
     CHECK(desk.active_pane()->kind == "gallery");
 
-    // Ctrl+F7: swap with the next pane, the reverse of the previous swap.
+    // F7: swap with the next pane, the reverse of the previous swap.
     CHECK(desk.swap_next());
     CHECK(kinds() == std::vector<std::string>({"editor", "output", "gallery"}));
     CHECK(desk.active_pane()->kind == "gallery");

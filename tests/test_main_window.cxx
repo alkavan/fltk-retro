@@ -73,7 +73,7 @@ RETRO_TEST(main_window, window_keys_default)
     CHECK_EQ(shortcut_of(win, "&Zoom"), FL_F + 5);
     CHECK_EQ(shortcut_of(win, "&Next"), FL_F + 6);
     CHECK_EQ(shortcut_of(win, "&Previous"), FL_SHIFT + FL_F + 6);
-    CHECK_EQ(shortcut_of(win, "S&wap with Next"), FL_CTRL + FL_F + 7);
+    CHECK_EQ(shortcut_of(win, "S&wap with Next"), FL_F + 7);
     CHECK_EQ(shortcut_of(win, "Swap with Previou&s"), FL_SHIFT + FL_F + 7);
     CHECK_EQ(shortcut_of(win, "&Close"), FL_ALT + FL_F + 3);
     CHECK_EQ(shortcut_of(win, "Split &Vertically  (side by side)"), FL_CTRL + '\\');
@@ -107,7 +107,7 @@ RETRO_TEST(main_window, window_keys_custom)
     CHECK_EQ(shortcut_of(win2, "&Zoom"), 0);
     CHECK_EQ(shortcut_of(win2, "&Next"), 0);
     CHECK_EQ(shortcut_of(win2, "&Previous"), 0);
-    CHECK_EQ(shortcut_of(win2, "S&wap with Next"), FL_CTRL + FL_F + 7);
+    CHECK_EQ(shortcut_of(win2, "S&wap with Next"), FL_F + 7);
     CHECK_EQ(shortcut_of(win2, "Swap with Previou&s"), FL_SHIFT + FL_F + 7);
 }
 
@@ -138,15 +138,17 @@ RETRO_TEST(main_window, shortcut_text)
 RETRO_TEST(main_window, window_status_hints)
 {
     const auto def = FLTKRetro::window_status_hints({});
-    CHECK_EQ(def.size(), 8u);
+    CHECK_EQ(def.size(), 5u);
     CHECK_EQ(def[0], std::string("~F5~ Zoom"));
     CHECK_EQ(def[1], std::string("~F6~ Next"));
-    CHECK_EQ(def[2], std::string("~Shift+F6~ Prev"));
+    CHECK_EQ(def[2], std::string("~F7~ Swap"));
     CHECK_EQ(def[3], std::string("~Ctrl+\\~ VSplit"));
-    CHECK_EQ(def[4], std::string("~Ctrl+-~ HSplit"));
-    CHECK_EQ(def[5], std::string("~Ctrl+F7~ Swap"));
-    CHECK_EQ(def[6], std::string("~Shift+F7~ SwapPrev"));
-    CHECK_EQ(def[7], std::string("~Alt+F3~ Close"));
+    CHECK_EQ(def[4], std::string("~Alt+F3~ Close"));
+    for (const std::string &h : def) {
+        CHECK(h.find("Shift+F6") == std::string::npos);
+        CHECK(h.find("Shift+F7") == std::string::npos);
+        CHECK(h.find("HSplit") == std::string::npos);
+    }
 
     FLTKRetro::Window_Keys keys;
     keys.zoom = 0;
@@ -192,7 +194,7 @@ RETRO_TEST(main_window, standard_key_help)
     CHECK(heading("Navigation"));
     CHECK(has("Ctrl+-", "Split horizontally (stacked)"));
     CHECK(has("Shift+F6", "Previous pane"));
-    CHECK(has("Ctrl+F7", "Swap with the next pane"));
+    CHECK(has("F7", "Swap with the next pane"));
     CHECK(has("Shift+F7", "Swap with the previous pane"));
     CHECK(has("F10", "Open the menu bar"));
     CHECK(has("Esc", "Close the dialog"));
@@ -213,7 +215,7 @@ RETRO_TEST(main_window, standard_key_help)
         return false;
     };
     CHECK(!has_key("F5"));
-    CHECK(!has_key("Ctrl+F7"));
+    CHECK(!has_key("F7"));
     CHECK(has_key("F6"));
     CHECK(has_key("F10"));
 }
