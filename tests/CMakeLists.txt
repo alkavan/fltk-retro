@@ -18,6 +18,7 @@ set(RETRO_TEST_SOURCES
     test_hotkeys.cxx
     test_light_button.cxx
     test_list_view.cxx
+    test_log_view.cxx
     test_main_window.cxx
     test_memo_view.cxx
     test_menu_shortcuts.cxx

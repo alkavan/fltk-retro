@@ -27,6 +27,13 @@ void Log_View::append(Msg_Kind kind, const std::string &line)
     scroll(text_.count_lines(0, text_.length()), 0);
 }
 
+void Log_View::clear_log()
+{
+    text_.text("");
+    styles_.text("");
+    scroll(0, 0);
+}
+
 void Log_View::take_over(Fl_Widget *old)
 {
     auto *o = dynamic_cast<Log_View *>(old);

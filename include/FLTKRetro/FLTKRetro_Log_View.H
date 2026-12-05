@@ -43,6 +43,11 @@ public:
      */
     void append(Msg_Kind kind, const std::string &line);
 
+    /**
+     * @brief Clear all text and style buffers, then reset the scroll position to the top.
+     */
+    void clear_log();
+
     /** Apply the current scheme's message colors to the style table. */
     void apply_theme() override;
 
