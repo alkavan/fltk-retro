@@ -286,14 +286,22 @@ bool add_font(const Font_Face &face, std::string *error)
         return fail(error, "too many fonts (at most " + std::to_string(MAX_FACES) + ")");
     }
 
-    g_owned.push_back({id, name, family, file});
-    const Owned_Face &o = g_owned.back();
-    const Font_Face added = {.id = o.id.c_str(), .name = o.name.c_str(), .family = o.family.c_str(),
-                             .file = o.file.c_str(), .size = face.size, .sharp_only = face.sharp_only};
+    g_owned.push_back({.id = id, .name = name, .family = family, .file = file});
+    const auto &[id_, name_, family_, file_] = g_owned.back();
+    const Font_Face added = {
+        .id = id_.c_str(),
+        .name = name_.c_str(),
+        .family = family_.c_str(),
+        .file = file_.c_str(),
+        .size = face.size,
+        .sharp_only = face.sharp_only
+    };
+
     if (!load(added, error)) {
         g_owned.pop_back();
         return false;
     }
+
     faces().push_back(added);
     return true;
 }
