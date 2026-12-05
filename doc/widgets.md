@@ -49,3 +49,15 @@ like the light button face, so the red hotkeys stay readable.
 Dialogs, `Form`, and the ready-made `message` / `ask` / `input` /
 `choose_file` / `choose_font` helpers are in
 [Making an application](application.md).
+
+## OpenGL text
+
+FLTK Retro draws no text with OpenGL: the About box logo (`make_logo`) uses
+only points and lines, so the framework has no GL text cache to look after.
+An application that draws text in its own `Fl_Gl_Window` with `gl_draw()` should
+know that FLTK keeps the rendered strings as textures, and that they belong to
+the GL context that made them. When the window gets a new context (it is
+hidden and shown again, or recreated), call `gl_texture_reset()` from
+`<FL/gl.h>` once the new context is current, for example at the start of
+`draw()` when `valid()` is false. Otherwise, the old textures are used and the
+labels are missing.
