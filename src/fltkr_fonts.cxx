@@ -288,7 +288,15 @@ bool set_font(const std::string &id, int size, std::string *error)
 }
 
 const Font_Face &font_face() { return g_face ? *g_face : font_faces().front(); }
-Fl_Font font() { return THEME_FONT; }
+Fl_Font font()
+{
+    // Until set_font() succeeds the theme slot is empty, and measuring text
+    // with it would crash: borrow FLTK's Courier meanwhile.
+    if (!g_face) {
+        Fl::set_font(THEME_FONT, FL_COURIER);
+    }
+    return THEME_FONT;
+}
 Fl_Fontsize font_size() { return g_size; }
 
 } // namespace FLTKRetro

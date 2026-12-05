@@ -122,6 +122,9 @@ const Font_Face &font_face();
 
 /**
  * The FLTK font number of the current interface font.
+ *
+ * Before the first successful @ref set_font the slot holds FLTK's Courier, so
+ * measuring text (@ref text_width) is safe at any time.
  * @return The reserved theme slot (always @c FL_FREE_FONT).
  */
 Fl_Font font();

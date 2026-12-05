@@ -7,6 +7,7 @@
 #include "retro_test.h"
 
 #include <FLTKRetro/FLTKRetro_Application.H>
+#include <FLTKRetro/FLTKRetro_Form.H>
 #include <FLTKRetro/fltkr_fonts.H>
 
 #include <cstdlib>
@@ -34,6 +35,15 @@ bool has_suffix(const std::vector<std::string> &dirs, const std::string &tail)
 }
 
 } // namespace
+
+RETRO_TEST(fonts, measure_before_start)
+{
+    // No Application::start() yet: measuring must not crash (a run of one case
+    // with --exact is what exercises this; other cases may have loaded a font).
+    CHECK(FLTKRetro::text_width("Hello") > 0);
+    CHECK(FLTKRetro::button_width("OK") > FLTKRetro::text_width("OK"));
+    CHECK_EQ(FLTKRetro::text_width("&OK"), FLTKRetro::text_width("OK"));
+}
 
 RETRO_TEST(fonts, vendor_dir)
 {
