@@ -402,6 +402,7 @@ struct FileDialog {
     Fl_Box *where;
     std::string pattern, dir, where_text;
     bool save;
+    bool confirm_overwrite;
 
     void list(const std::string &d)
     {
@@ -462,7 +463,14 @@ struct FileDialog {
             return false;
         }
 
-        if (!save && !fs::exists(p, ec)) {
+        const bool exists = fs::exists(p, ec);
+        if (!save && !exists) {
+            return false;
+        }
+
+        // The default button is "No", so Enter never replaces a file.
+        if (needs_overwrite_confirm(save, confirm_overwrite, exists)
+            && ask("Save", p.filename().string() + " already exists. Replace it?", {"&No", "&Yes"}) != 1) {
             return false;
         }
 
@@ -491,7 +499,7 @@ struct FileDialog {
 };
 } // namespace
 
-bool choose_file(const char *title, const char *pattern, std::string &path, bool save)
+bool choose_file(const char *title, const char *pattern, std::string &path, bool save, bool confirm_overwrite)
 {
     const int W = 60 * m::cell_w(), H = 400;
     Dialog d(W, H, title);
@@ -507,7 +515,8 @@ bool choose_file(const char *title, const char *pattern, std::string &path, bool
         .pattern = pattern && *pattern ? pattern : "*",
         .dir = "",
         .where_text = "",
-        .save = save
+        .save = save,
+        .confirm_overwrite = confirm_overwrite
     };
 
     fd.name = f.field<Fl_Input>("&Name");

@@ -59,6 +59,10 @@ if (d.run() == 0) { /* OK: text->value(), ci->value() */ }
 Ready-made: `FLTKRetro::message`, `FLTKRetro::ask`, `FLTKRetro::input`,
 `FLTKRetro::choose_file`, `FLTKRetro::choose_font`.
 
+`choose_file(title, pattern, path, true)` is a save dialog. It asks "Replace
+it?" before it accepts a file that exists; the default button is "No". An
+application that asks on its own passes `false` as the last argument.
+
 ## retro_demo
 
 ```

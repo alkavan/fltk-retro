@@ -12,6 +12,7 @@ set(RETRO_TEST_SOURCES
     test_button.cxx
     test_default_button.cxx
     test_dialog.cxx
+    test_file_dialog.cxx
     test_fonts.cxx
     test_desktop.cxx
     test_highlight.cxx

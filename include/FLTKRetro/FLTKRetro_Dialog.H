@@ -163,12 +163,32 @@ bool choose_font(std::string &id, int &size);
  * `"Open a File"` or a save dialog; @p pattern is like `"*.{cpp,h}"`.
  *
  * @p path is the starting directory or file, and on OK the chosen path.
+ * A save dialog asks before it accepts a file that exists; "No" (the default
+ * button) returns to the dialog.
  * @param[in] title Dialog title; may be null.
  * @param[in] pattern Filename glob; empty or null means `"*"`.
  * @param[in,out] path Start path, replaced on OK.
  * @param[in] save true for a save dialog (`Save` instead of `Open`).
+ * @param[in] confirm_overwrite false to skip the question for an existing file
+ *            (for an application that asks itself); only used when @p save is true.
  * @return true if Open/Save was pressed.
  */
-bool choose_file(const char *title, const char *pattern, std::string &path, bool save = false);
+bool choose_file(const char *title, const char *pattern, std::string &path, bool save = false,
+                 bool confirm_overwrite = true);
+
+/**
+ * Whether a save dialog should ask before accepting a path that already exists.
+ *
+ * True only when @p save and @p confirm_overwrite are both true and the chosen
+ * path already exists.
+ * @param[in] save true if this is a save dialog.
+ * @param[in] confirm_overwrite true if the save dialog should ask.
+ * @param[in] exists true if the chosen path already exists.
+ * @return true if the dialog should ask before accepting the path.
+ */
+inline bool needs_overwrite_confirm(const bool save, const bool confirm_overwrite, const bool exists)
+{
+    return save && confirm_overwrite && exists;
+}
 
 } // namespace FLTKRetro
