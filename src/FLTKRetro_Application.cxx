@@ -61,7 +61,7 @@ namespace FLTKRetro {
         schemes_help += " or a theme of your own";
         option("scheme", 's', "scheme", "NAME", schemes_help);
         option("size", 0, "size", "WxH", "Window size in pixels, e.g. 1280x800");
-        option("layout", 'l', "layout", "SPEC", "Pane layout, e.g. \"cols(project, editor, 0.25)\"");
+        option("layout", 'l', "layout", "SPEC", layout_option_help("cols(a, b, 0.25)"));
         std::vector<std::string> faces;
         for (const Font_Face &f: font_faces()) {
             faces.emplace_back(f.id);
@@ -74,6 +74,14 @@ namespace FLTKRetro {
         flag("reset-settings", 0, "reset-settings", "Forget the saved settings, start with the defaults");
         flag("reset-themes", 0, "reset-themes",
              "Rewrite the default theme files (a changed one is kept as .bak)");
+    }
+
+    void Args::layout_example(const std::string &example) {
+        for (Spec &s : specs_) {
+            if (s.id == "layout") {
+                s.help = layout_option_help(example);
+            }
+        }
     }
 
     void Args::flag(const std::string &id, const char short_name, const std::string &long_name,

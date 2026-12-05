@@ -27,6 +27,7 @@ set(RETRO_TEST_SOURCES
     test_metrics.cxx
     test_palette.cxx
     test_settings.cxx
+    test_status_line.cxx
     test_store.cxx
     test_split_tree.cxx
     test_theme.cxx

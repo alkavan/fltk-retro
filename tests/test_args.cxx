@@ -121,6 +121,19 @@ RETRO_TEST(args, own)
     CHECK(!err.empty());
 }
 
+RETRO_TEST(args, layout_example)
+{
+    // Help text only: the dialogs and --help output are checked by hand.
+    using FLTKRetro::layout_option_help;
+    const std::string def = layout_option_help("cols(a, b, 0.25)");
+    CHECK_EQ(def, std::string("Pane layout of the application's views, e.g. \"cols(a, b, 0.25)\""));
+    CHECK(def.find("project") == std::string::npos);
+
+    const std::string custom = layout_option_help("rows(notes, preview, 0.3)");
+    CHECK_EQ(custom, std::string("Pane layout of the application's views, e.g. \"rows(notes, preview, 0.3)\""));
+    CHECK(custom.find("cols(a, b") == std::string::npos);
+}
+
 RETRO_TEST(args, repeatable)
 {
     FLTKRetro::Args b(info());
@@ -193,4 +206,3 @@ RETRO_TEST(args, checks)
     CHECK(err.find("tool: --layout: no") != std::string::npos);
 }
 } // namespace
-

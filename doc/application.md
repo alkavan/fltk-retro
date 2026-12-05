@@ -40,6 +40,11 @@ int main(int argc, char **argv)
 }
 ```
 
+`status_line()->message(text)` shows a message after the hints for a few
+seconds. A message has priority over the right-hand `info()` text: if it does
+not fit before it, the info text is hidden until the message clears, and a
+message that is still too long ends in `...`.
+
 How the program is wired up in CMake, including `retro_install(... VENDOR ...)`,
 is in the [root README](../README.md#using-from-another-project).
 

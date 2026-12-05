@@ -73,6 +73,18 @@ bool parse_size(const std::string &text, int *w, int *h);
  */
 bool parse_font_size(const std::string &text, int *size);
 
+/**
+ * Help text of `--layout` for a sample @p example.
+ *
+ * The default example is `cols(a, b, 0.25)`.
+ * @param[in] example A layout shown after "e.g.".
+ * @return The help string, including the quoted example.
+ */
+inline std::string layout_option_help(const std::string &example)
+{
+    return "Pane layout of the application's views, e.g. \"" + example + "\"";
+}
+
 /** Command-line options for an @ref Application, including the standard flags. */
 class Args {
 public:
@@ -87,6 +99,17 @@ public:
      * @param[in] standard_options Whether to add the standard options.
      */
     explicit Args(App_Info info, bool standard_options = true);
+
+    /**
+     * Set the example shown in the help of `--layout`.
+     *
+     * The default example uses made-up view names (`cols(a, b, 0.25)`); give
+     * one that uses the names the application registered, for example
+     * `"cols(project, editor, 0.25)"`. Call before @ref parse. Has no effect
+     * without the standard options.
+     * @param[in] example A layout the application accepts.
+     */
+    void layout_example(const std::string &example);
 
     /**
      * Add a boolean flag (`--long` / `-short`). Present means true; @ref get returns `""`.

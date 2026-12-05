@@ -25,6 +25,33 @@ int text_width(const char *text)
     return static_cast<int>(std::lround(fl_width(plain.c_str())));
 }
 
+std::string ellipsize(const std::string &text, const int width)
+{
+    fl_font(font(), font_size());
+    auto px = [](const std::string &s) { return static_cast<int>(std::lround(fl_width(s.c_str()))); };
+    if (px(text) <= width) {
+        return text;
+    }
+
+    // The longest start made of whole characters that still fits with the dots.
+    const std::string dots = "...";
+    std::size_t keep = 0;
+    for (std::size_t next = 0; next < text.size();) {
+        ++next;
+        while (next < text.size() && (static_cast<unsigned char>(text[next]) & 0xC0) == 0x80) {
+            ++next;
+        }
+        if (px(text.substr(0, next) + dots) > width) {
+            break;
+        }
+        keep = next;
+    }
+    if (keep == 0 && px(dots) > width) {
+        return "";
+    }
+    return text.substr(0, keep) + dots;
+}
+
 int button_width(const char *label)
 {
     return text_width(label) + metrics::button_pad() + metrics::shadow();

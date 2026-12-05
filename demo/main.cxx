@@ -47,6 +47,7 @@ int main(const int argc, char **argv)
         .version = FLTKRETRO_VERSION_STRING,
         .about = "An IDE-like demo of FLTK Retro: split panes, themed FLTK widgets, "
                  "color schemes and themes."});
+    app.args().layout_example("cols(project, editor, 0.25)");
     app.args().check(check_layout);
     if (const int rc = app.start(argc, argv); rc >= 0) {
         return rc;

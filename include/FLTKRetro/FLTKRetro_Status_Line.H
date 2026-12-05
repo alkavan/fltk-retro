@@ -22,8 +22,11 @@ namespace FLTKRetro {
  *
  * Text between `~` in a hint is drawn in the status hotkey color
  * (`~F2~ Save`). A hint may carry a shortcut and an action so it works both
- * as a key and as a click target. @ref message appears on the right and
- * clears itself after a few seconds; @ref info stays until replaced.
+ * as a key and as a click target. @ref message appears after the hints and
+ * clears itself after a few seconds; @ref info stays until replaced. A
+ * message has priority over the info text: while one is shown and does not
+ * fit before it, the info text is not drawn, and a message that is still too
+ * long ends in `...`.
  */
 class Status_Line : public Fl_Widget {
 public:
@@ -51,7 +54,7 @@ public:
     void clear();
 
     /**
-     * Show a temporary message on the right; it disappears after @p seconds.
+     * Show a temporary message after the hints; it disappears after @p seconds.
      * @param[in] text Message to show.
      * @param[in] seconds How long it stays; default 5.
      */

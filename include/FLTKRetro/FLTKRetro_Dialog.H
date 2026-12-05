@@ -121,6 +121,30 @@ private:
 };
 
 /**
+ * How a @ref message or @ref ask dialog is sized for a body of text, without showing it.
+ */
+struct Message_Layout {
+    int width = 0;          ///< Dialog width in pixels, including the frame.
+    int text_height = 0;    ///< Height of the text box, in pixels.
+    bool wrap = false;      ///< true when the text wraps (when not preformatted).
+};
+
+/**
+ * Compute the @ref Message_Layout of a @ref message or @ref ask dialog, without showing it.
+ *
+ * The text wraps at about 44 columns, or when @p preformatted is true the
+ * dialog is as wide as the longest line (at most the screen) and at least as
+ * wide as the buttons.
+ * @param[in] text Message body.
+ * @param[in] buttons Labels used to size the button row; defaults to OK.
+ * @param[in] preformatted true to keep line breaks and size to the longest line.
+ * @return The dialog width, text-box height, and whether the text wraps.
+ */
+Message_Layout message_layout(const std::string &text,
+                              const std::vector<std::string> &buttons = {"&OK"},
+                              bool preformatted = false);
+
+/**
  * Show a modal message dialog with an OK button. @p text may hold several lines.
  *
  * The text wraps at about 44 columns. With @p preformatted it keeps its line

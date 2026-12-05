@@ -213,37 +213,50 @@ void text_extent(const std::string &text, int &widest, int &lines)
     }
 }
 
+} // namespace
+
+Message_Layout message_layout(const std::string &text, const std::vector<std::string> &buttons,
+                              const bool preformatted)
+{
+    Message_Layout out;
+    out.wrap = !preformatted;
+
+    int bw = 0;
+    for (const std::string &b : buttons) {
+        bw += std::max(button_width(b.c_str()), 10 * m::cell_w() + m::shadow()) + m::gap();
+    }
+
+    int text_px = text_w();
+    if (preformatted) {
+        int lines = 0;
+        text_extent(text, text_px, lines);
+        text_px += LABEL_INSET;
+        out.text_height = lines * fl_height();
+        int sx = 0, sy = 0, sw = 0, sh = 0;
+        Fl::screen_work_area(sx, sy, sw, sh);
+        text_px = std::min(std::max(text_px, bw), sw - 2 * m::dialog_x());
+    }
+    out.width = std::max(text_px, bw) + 2 * m::dialog_x();
+    if (!preformatted) {
+        out.text_height = text_height(text, out.width - 2 * m::dialog_x());
+    }
+    return out;
+}
+
+namespace {
 // A dialog with the text at the top and buttons below; returns the result.
 // The text wraps at about 44 columns, or when preformatted keeps its lines
 // and the dialog is as wide as the longest one (at most the screen).
 int text_dialog(const char *title, const std::string &text, const std::vector<std::string> &buttons,
                 const bool preformatted)
 {
-    int bw = 0;
-    for (const std::string &b : buttons) {
-        bw += std::max(button_width(b.c_str()), 10 * m::cell_w() + m::shadow()) + m::gap();
-    }
+    const auto [width_, text_height_, wrap_] = message_layout(text, buttons, preformatted);
+    const int h = m::dialog_y() + text_height_ + 2 * m::gap() + m::button_h() + m::content_y() + 4;
+    Dialog d(width_, h, title);
 
-    int text_px = text_w(), th = 0;
-    if (preformatted) {
-        int lines = 0;
-        text_extent(text, text_px, lines);
-        text_px += LABEL_INSET;
-        th = lines * fl_height();
-        int sx = 0, sy = 0, sw = 0, sh = 0;
-        Fl::screen_work_area(sx, sy, sw, sh);
-        text_px = std::min(std::max(text_px, bw), sw - 2 * m::dialog_x());
-    }
-    const int w = std::max(text_px, bw) + 2 * m::dialog_x();
-    if (!preformatted) {
-        th = text_height(text, w - 2 * m::dialog_x());
-    }
-    const int h = m::dialog_y() + th + 2 * m::gap() + m::button_h() + m::content_y() + 4;
-    Dialog d(w, h, title);
-
-    auto *t = new Fl_Box(Dialog::client_x(), Dialog::client_y(), d.client_w(), th);
+    auto *t = new Fl_Box(Dialog::client_x(), Dialog::client_y(), d.client_w(), text_height_);
     t->copy_label(text.c_str());
-    t->align(FL_ALIGN_INSIDE | FL_ALIGN_TOP_LEFT | (preformatted ? FL_ALIGN_CLIP : FL_ALIGN_WRAP));
+    t->align(FL_ALIGN_INSIDE | FL_ALIGN_TOP_LEFT | (wrap_ ? FL_ALIGN_WRAP : FL_ALIGN_CLIP));
     t->labeltype(FL_NORMAL_LABEL);
     d.add_buttons(buttons);
     d.end();

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
 #include <FLTKRetro/FLTKRetro_Status_Line.H>
+#include <FLTKRetro/FLTKRetro_Form.H>
 #include <FLTKRetro/fltkr_fonts.H>
 #include <FLTKRetro/fltkr_metrics.H>
 #include <FLTKRetro/fltkr_theme.H>
@@ -96,26 +97,42 @@ void Status_Line::draw()
     const int base = y() + (h() + fl_height()) / 2 - fl_descent();
     const int space = static_cast<int>(std::lround(fl_width(" ")));
 
-    // The info text on the right; the hints and the message get the rest.
-    int right = x() + w() - metrics::bar_pad();
-    if (!info_.empty()) {
-        const int iw = static_cast<int>(std::lround(fl_width(info_.c_str())));
-        right -= iw;
-        fl_color(fl(Role::StatusText));
-        fl_draw(info_.c_str(), right, base);
-        right -= 2 * space;
-    }
-
-    // Hints: toggle between the text and hotkey color at every '~'. A hint
-    // that does not fit before the info text is left out, with the rest.
-    int cx = x() + metrics::bar_pad();
-    for (Item &it : items_) {
+    // The plain text of every hint, and where the hints end if all fit.
+    const int left = x() + metrics::bar_pad();
+    std::vector<std::string> plains;
+    int hints_end = left;
+    for (const Item &it : items_) {
         std::string plain;
         for (const char c : it.hint) {
             if (c != '~') {
                 plain += c;
             }
         }
+        hints_end += static_cast<int>(std::lround(fl_width(plain.c_str()))) + 2 * space;
+        plains.push_back(std::move(plain));
+    }
+
+    // The info text on the right. A message has priority: while one is shown
+    // and would not fit before the info text, the info text is not drawn.
+    // The hints and the message get the rest.
+    const std::string m = message_.empty() ? std::string() : "\xE2\x94\x82 " + message_;   // "│ message"
+    int right = x() + w() - metrics::bar_pad();
+    if (!info_.empty()) {
+        const int iw = static_cast<int>(std::lround(fl_width(info_.c_str())));
+        const int mw = static_cast<int>(std::lround(fl_width(m.c_str())));
+        if (m.empty() || hints_end + mw <= right - iw - 2 * space) {
+            fl_color(fl(Role::StatusText));
+            fl_draw(info_.c_str(), right - iw, base);
+            right -= iw + 2 * space;
+        }
+    }
+
+    // Hints: toggle between the text and hotkey color at every '~'. A hint
+    // that does not fit before the info text is left out, with the rest.
+    int cx = left;
+    for (std::size_t i = 0; i < items_.size(); ++i) {
+        Item &it = items_[i];
+        const std::string &plain = plains[i];
 
         const int start = cx;
         if (const int end = cx + static_cast<int>(std::lround(fl_width(plain.c_str()))); end > right) {
@@ -146,13 +163,10 @@ void Status_Line::draw()
         cx += 2 * space;
     }
 
-    if (!message_.empty()) {
-        // "│ message", clipped between the hints and the info text.
-        const std::string m = "\xE2\x94\x82 " + message_;
-        fl_push_clip(cx, y(), std::max(0, right - cx), h());
+    if (!m.empty()) {
+        // Shortened with "..." to fit between the hints and the right edge.
         fl_color(fl(Role::StatusText));
-        fl_draw(m.c_str(), cx, base);
-        fl_pop_clip();
+        fl_draw(ellipsize(m, right - cx).c_str(), cx, base);
     }
 }
 

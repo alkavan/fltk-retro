@@ -23,6 +23,8 @@
 #include <FL/Fl_Button.H>
 #include <FL/Fl_Widget.H>
 
+#include <string>
+
 namespace FLTKRetro {
 
 /**
@@ -31,6 +33,18 @@ namespace FLTKRetro {
  * @return Width in pixels.
  */
 int text_width(const char *text);
+
+/**
+ * @p text shortened with `...` so that it is at most @p width pixels wide.
+ *
+ * Text that fits is returned as it is. Whole UTF-8 characters are kept or
+ * dropped, never split. Unlike @ref text_width, `&` is an ordinary character.
+ * @param[in] text The text to fit.
+ * @param[in] width Available width in pixels, in the theme font.
+ * @return @p text, or its longest fitting start followed by `...`; empty if
+ *         not even the dots fit.
+ */
+std::string ellipsize(const std::string &text, int width);
 
 /**
  * Width of a button for @p label: the text plus padding and the drop shadow.

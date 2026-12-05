@@ -14,7 +14,7 @@ leaves unset are filled from the [saved settings](settings-and-data.md) (unless
 | `-f`, `--font NAME` | Interface font: `vga8x16`, `vga9x16`, `vga8x14`, `vga9x14`, `vga9x8`, or `courier` |
 | `--font-size N` | Font size in pixels (default: the font's pixel-exact size). The IBM fonts take only multiples of that size |
 | `--size WxH` | Window size in pixels, for example `1280x800` |
-| `-l`, `--layout SPEC` | Pane layout, for example `cols(project, editor, 0.25)` |
+| `-l`, `--layout SPEC` | Pane layout of the application's views, for example `cols(project, editor, 0.25)` |
 | `--no-settings` | Do not read or save the framework settings |
 | `--reset-settings` | Forget the saved settings and start with the defaults |
 | `--reset-themes` | Rewrite the default theme files (a changed one is kept as `.bak`) |
@@ -22,6 +22,10 @@ leaves unset are filled from the [saved settings](settings-and-data.md) (unless
 `Args` (in `FLTKRetro/FLTKRetro_Application.H`) is the high-level view of that
 parse: the resolved scheme, font, size, and layout, plus helpers to add
 application options (`flag()`, `option()`, ...) before `start()`.
+
+The help of `--layout` shows `cols(a, b, 0.25)`, which names no real views. An
+application sets an example that fits its own views before `start()`:
+`app.args().layout_example("cols(project, editor, 0.25)")`.
 
 An option that may be given more than once is added with
 `repeatable_option()`. `get_all(id)` returns every value in command-line

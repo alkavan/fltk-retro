@@ -130,7 +130,7 @@ header. So `FLTKRetro::Pane` is always `<FLTKRetro/FLTKRetro_Pane.H>`, and
 | `FLTKRetro/FLTKRetro_Menu_Bar.H` | `Menu_Bar` (F10, hotkeys, check marks) and `menu_escape()` |
 | `FLTKRetro/FLTKRetro_Status_Line.H` | `Status_Line`, the clickable key hints |
 | `FLTKRetro/FLTKRetro_Main_Window.H` | `Main_Window`: menu bar, desktop, and status line; `Window_Keys`, `add_window_hints()`, `keys_help()` |
-| `FLTKRetro/FLTKRetro_Form.H` | `Form`, top-to-bottom dialog layout, and `button()`, `label()`, `text_width()` |
+| `FLTKRetro/FLTKRetro_Form.H` | `Form`, top-to-bottom dialog layout, and `button()`, `label()`, `text_width()`, `ellipsize()` |
 | `FLTKRetro/FLTKRetro_Default_Button.H` | `Default_Button` (Enter presses it; no return arrow; header-only) |
 | `FLTKRetro/FLTKRetro_Tabs.H` | `Tabs`, text-mode tabs |
 | `FLTKRetro/FLTKRetro_Dialog.H` | `Dialog` and the standard dialogs (`message`, `ask`, `choose_font`, ...) |
