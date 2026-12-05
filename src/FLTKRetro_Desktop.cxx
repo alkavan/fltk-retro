@@ -278,9 +278,9 @@ bool Desktop::activate_number(const int n)
     return true;
 }
 
-bool Desktop::swap_next()
+bool Desktop::swap_step(const int step)
 {
-    const int other = tree_.next(active_, 1);
+    const int other = tree_.next(active_, step);
     if (!other || other == active_) {
         return false;
     }
@@ -292,6 +292,10 @@ bool Desktop::swap_next()
 
     return true;
 }
+
+bool Desktop::swap_next() { return swap_step(1); }
+
+bool Desktop::swap_previous() { return swap_step(-1); }
 
 bool Desktop::rotate()
 {

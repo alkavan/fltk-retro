@@ -11,9 +11,78 @@
 #include <FLTKRetro/FLTKRetro_Menu_Bar.H>
 #include <FLTKRetro/FLTKRetro_Status_Line.H>
 
+#include <FL/Enumerations.H>
 #include <FL/Fl_Double_Window.H>
 
+#include <string>
+#include <vector>
+
 namespace FLTKRetro {
+
+/**
+ * Keyboard shortcuts of the Window menu, as FLTK shortcut codes.
+ *
+ * The defaults are the ones the menu has always had, except Swap, which is
+ * Ctrl+F7, and Swap with Previous, which is Shift+F7. Set a member to another
+ * code (for example `FL_F + 8`) to move a command, or to 0 to leave it
+ * without a shortcut.
+ */
+struct Window_Keys {
+    int split_columns = FL_CTRL + '\\';       ///< Split Vertically (side by side).
+    int split_rows = FL_CTRL + '-';            ///< Split Horizontally (stacked).
+    int zoom = FL_F + 5;                       ///< Zoom the active pane.
+    int next = FL_F + 6;                       ///< Next pane.
+    int previous = FL_SHIFT + FL_F + 6;        ///< Previous pane.
+    int swap = FL_CTRL + FL_F + 7;             ///< Swap with the next pane.
+    int swap_previous = FL_SHIFT + FL_F + 7;   ///< Swap with the previous pane.
+    int rotate = 0;                            ///< Rotate Split.
+    int equalize = 0;                          ///< Equal Sizes.
+    int close = FL_ALT + FL_F + 3;             ///< Close the active pane.
+    int close_all = 0;                         ///< Close All.
+};
+
+/**
+ * A row of keyboard help: a key and what it does.
+ *
+ * An empty @p key makes @p action a section heading.
+ */
+struct Key_Line {
+    std::string key;      ///< Key text ("F5", "Ctrl+-"), or empty for a heading.
+    std::string action;   ///< What the key does, or the heading title.
+};
+
+/**
+ * Format an FLTK shortcut as "F5", "Ctrl+-", "Shift+F6", or "Alt+F3".
+ * @param[in] shortcut An FLTK shortcut code.
+ * @return The text, or an empty string if @p shortcut is 0.
+ */
+std::string shortcut_text(int shortcut);
+
+/**
+ * Status-line hints for the Window-menu keys that are set in @p keys.
+ *
+ * Each hint is `~key~ Label` with a short label (Zoom, Next, Prev, VSplit,
+ * HSplit, Swap, SwapPrev, Close, ...). A key set to 0 is omitted.
+ * @param[in] keys The Window-menu shortcuts.
+ * @return Hints in status-line order.
+ */
+std::vector<std::string> window_status_hints(const Window_Keys &keys);
+
+/**
+ * Keyboard-help rows for the Window-menu keys in @p keys (a key set to 0 is
+ * omitted), plus the standard pane, menu, dialog, editing, and Esc rows.
+ * @param[in] keys The Window-menu shortcuts.
+ * @return Rows with section headings, ready for @ref keys_help.
+ */
+std::vector<Key_Line> standard_key_help(const Window_Keys &keys = {});
+
+/**
+ * Show a keyboard-help dialog listing @p lines, grouped by headings, with
+ * the keys in an aligned column. Section headings are rows whose key is empty.
+ * @param[in] lines Rows to list.
+ * @param[in] title Dialog title; default `"Keyboard"`.
+ */
+void keys_help(const std::vector<Key_Line> &lines, const char *title = "Keyboard");
 
 /**
  * Top-level window that owns the menu bar, desktop, and status line.
@@ -53,12 +122,31 @@ public:
     /**
      * Add the standard Window commands under @p title.
      *
-     * Split, close, close all, zoom, next, previous, swap, rotate, equal
-     * sizes, and "Change View" with every registered kind (add kinds first).
-     * Kind labels are shown as given: `/` and `&` are literal characters.
+     * Split, close, close all, zoom, next, previous, swap, swap with
+     * previous, rotate, equal sizes, and "Change View" with every registered
+     * kind (add kinds first). Kind labels are shown as given: `/` and `&`
+     * are literal characters. The keys are kept so @ref add_window_hints and
+     * @ref window_keys can use them.
      * @param[in] title Menu path, default `"&Window"`.
+     * @param[in] keys Shortcuts for the commands; the default is @ref Window_Keys as it is.
      */
-    void add_window_menu(const char *title = "&Window");
+    void add_window_menu(const char *title = "&Window", const Window_Keys &keys = {});
+
+    /**
+     * The Window-menu shortcuts last passed to @ref add_window_menu.
+     * @return The keys; the defaults if the menu has not been added yet.
+     */
+    [[nodiscard]] const Window_Keys &window_keys() const { return keys_; }
+
+    /**
+     * Append status-line hints for the Window-menu keys that are set.
+     *
+     * Short labels, and a key set to 0 is omitted, so a changed or disabled
+     * shortcut is shown correctly. Call after @ref add_window_menu, where the
+     * hints should appear among the application's own. Clicks run the same
+     * commands as the menu; the keys themselves stay on the menu.
+     */
+    void add_window_hints() const;
 
     /**
      * Rebuild the bars, panes, and views on the current metrics grid.
@@ -97,6 +185,7 @@ private:
     Menu_Bar *menu_;
     Desktop *desktop_;
     Status_Line *status_;
+    Window_Keys keys_;
 };
 
 } // namespace FLTKRetro

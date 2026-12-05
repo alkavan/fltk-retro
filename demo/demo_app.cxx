@@ -192,16 +192,14 @@ void DemoApp::build_menu()
 void DemoApp::build_status()
 {
     FLTKRetro::Status_Line *s = win_->status_line();
-    FLTKRetro::Desktop *d = win_->desktop();
 
-    // Click targets; the keys themselves are menu shortcuts.
+    // App commands first; window keys come from Window_Keys so a changed
+    // or disabled shortcut is shown correctly. The keys themselves are menu
+    // shortcuts; these are click targets.
     s->add("~F1~ Help", 0, [this] { keys_help(); });
     s->add("~F2~ Save", 0, [this] { save_file(false); });
     s->add("~F3~ Open", 0, [this] { open_file(); });
-    s->add("~F5~ Zoom", 0, [d] { d->zoom(); });
-    s->add("~F6~ Next", 0, [d] { d->next(1); });
-    s->add("~Ctrl+\\~ Split", 0, [d] { d->split(FLTKRetro::Split_Dir::Columns); });
-    s->add("~Alt+F3~ Close", 0, [d] { d->close_active(); });
+    win_->add_window_hints();
     s->add("~F10~ Menu", 0, [this] { win_->menu_bar()->open(); });
 }
 
@@ -425,14 +423,18 @@ void DemoApp::layout_dialog()
 
 void DemoApp::keys_help()
 {
-    FLTKRetro::message("Keyboard",
-                   "F10        menu bar         Alt+X   exit\n"
-                   "F5         zoom window      F6      next window\n"
-                   "Shift+F6   previous window  Alt+F3  close window\n"
-                   "Ctrl+\\     split vertically (side by side)\n"
-                   "Ctrl+-     split horizontally (stacked)\n"
-                   "Alt+1..9   window by number Ctrl+F6 swap with next\n"
-                   "Drag a border between two windows to resize them.");
+    std::vector<FLTKRetro::Key_Line> lines = {
+        {"", "Commands"},
+        {"F1", "This help"},
+        {"F2", "Save"},
+        {"F3", "Open"},
+        {"Ctrl+F", "Find"},
+        {"Alt+F9", "Compile"},
+        {"Alt+X", "Exit"},
+    };
+    const auto rest = FLTKRetro::standard_key_help(win_->window_keys());
+    lines.insert(lines.end(), rest.begin(), rest.end());
+    FLTKRetro::keys_help(lines);
 }
 
 void DemoApp::about()

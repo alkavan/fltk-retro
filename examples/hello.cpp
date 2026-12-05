@@ -36,6 +36,7 @@ int main(const int argc, char **argv)
 
     // The status line: hints with ~hotkeys~ that can be clicked.
     win.status_line()->add("~F10~ Menu", 0, [&win]() { win.menu_bar()->open(); });
+    win.add_window_hints();                        // window keys from Window_Keys
     win.status_line()->add("~Alt+X~ Exit", 0, [&win]() { win.hide(); });
 
     if (a.layout.empty() || !win.desktop()->layout(a.layout)) {

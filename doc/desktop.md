@@ -14,7 +14,8 @@ null if the desktop is empty.
 | Zoom / unzoom the active pane | F5 | the `[↑]` box on the frame |
 | Next / previous pane | F6 / Shift+F6 | click a pane |
 | Go to pane *n* | Alt+1 .. Alt+9 | |
-| Swap with the next pane | Ctrl+F6 | |
+| Swap with the next pane | Ctrl+F7 | |
+| Swap with the previous pane | Shift+F7 | |
 | Rotate the split (columns ↔ rows) | Window > Rotate Split | |
 | Equal sizes | Window > Equal Sizes | |
 | Change the view in a pane | Window > Change View | |
@@ -22,6 +23,34 @@ null if the desktop is empty.
 | Close all panes | | Window > Close All |
 | Menu bar | F10, Alt+letter | |
 | Exit (demo) | Alt+X | |
+
+The keys are those of `Main_Window::add_window_menu()`. An application that
+needs F5 or F6 for itself passes its own `Window_Keys`; a member set to 0 has
+no shortcut:
+
+```cpp
+FLTKRetro::Window_Keys keys;
+keys.zoom = 0;                    // F5 is free for the application
+keys.next = FL_F + 8;             // F6 moved to F8
+keys.previous = FL_SHIFT + FL_F + 8;
+win.add_window_menu("&Window", keys);
+win.add_window_hints();            // status line: the same keys, short labels
+```
+
+`add_window_hints()` appends a hint for every key that is set (Zoom, Next,
+Prev, VSplit, HSplit, Swap, SwapPrev, Close, and Rotate / Equal / CloseAll
+when they have a shortcut). A key set to 0 is omitted, so the footer stays
+in sync with the menu. Put the call where those hints should appear among
+the application's own.
+
+`FLTKRetro::keys_help(lines)` shows a keyboard-help dialog with headings and
+aligned columns. `standard_key_help(keys)` builds the rows for the window
+keys in use (plus the menu, dialogs, editing, navigation, and Esc). An
+application prepends its own commands (F1, F2, Exit, ...) and passes the
+combined list. `shortcut_text(FL_CTRL + '-')` formats a shortcut as
+`Ctrl+-`.
+
+Alt+1 .. Alt+9 are not menu items and stay as they are.
 
 Splitting an editor shows the same document in both panes, like the Borland
 IDE. The layout reads and writes as text:

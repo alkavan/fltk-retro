@@ -157,6 +157,12 @@ public:
     bool swap_next();
 
     /**
+     * Swap the active pane with the previous one in reading order; it stays active.
+     * @return true if there was another pane to swap with.
+     */
+    bool swap_previous();
+
+    /**
      * Flip the split that holds the active pane.
      * @return true if that split was rotated.
      */
@@ -280,6 +286,7 @@ private:
     void refuse(const std::string &why) const;
     void destroy(Pane *p);
     void activate_pane(int id);
+    bool swap_step(int step);
     void relayout();
     void notify_changed() const;
     [[nodiscard]] const Split_Tree::Divider *divider_at(int x, int y) const;

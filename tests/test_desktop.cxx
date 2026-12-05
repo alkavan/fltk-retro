@@ -137,3 +137,32 @@ RETRO_TEST(desktop, destruction)
 
 } // namespace
 
+RETRO_TEST(desktop, swap_previous)
+{
+    int live = 0;
+    Desktop desk(0, 0, 800, 600);
+    add_kinds(desk, &live);
+    desk.add_kind("gallery", "Gallery", [&live](const std::string &) { return make(&live, "Gallery"); });
+    CHECK(desk.open("editor") && desk.open("output") && desk.open("gallery"));
+
+    auto kinds = [&] {
+        std::vector<std::string> k;
+        for (const Pane *p : desk.panes()) {
+            k.push_back(p->kind);
+        }
+        return k;
+    };
+
+    CHECK(kinds() == std::vector<std::string>({"editor", "output", "gallery"}));
+    CHECK(desk.active_pane() && desk.active_pane()->kind == "gallery");
+
+    // Shift+F7: swap the active pane with the previous one; it stays active.
+    CHECK(desk.swap_previous());
+    CHECK(kinds() == std::vector<std::string>({"editor", "gallery", "output"}));
+    CHECK(desk.active_pane()->kind == "gallery");
+
+    // Ctrl+F7: swap with the next pane, the reverse of the previous swap.
+    CHECK(desk.swap_next());
+    CHECK(kinds() == std::vector<std::string>({"editor", "output", "gallery"}));
+    CHECK(desk.active_pane()->kind == "gallery");
+}
