@@ -94,6 +94,13 @@ namespace FLTKRetro {
         });
     }
 
+    void Args::repeatable_option(const std::string &id, const char short_name, const std::string &long_name,
+                                 const std::string &value_name, const std::string &help,
+                                 const std::vector<std::string> &choices) {
+        option(id, short_name, long_name, value_name, help, choices);
+        specs_.back().repeatable = true;
+    }
+
     void Args::positional(const std::string &id, const std::string &value_name, const std::string &help) {
         specs_.push_back({
             .id = id, .long_name = "", .value_name = value_name, .help = help, .short_name = 0, .flag = false,
@@ -106,13 +113,16 @@ namespace FLTKRetro {
         std::deque<std::vector<const char *> > choices;
         std::deque<std::string> helps;
         for (const auto &[id_, long_name_, value_name_, help_, short_name_,
-            flag_, positional_, choices_]: specs_) {
+            flag_, positional_, choices_, repeatable_]: specs_) {
             std::string help = help_;
             if (!choices_.empty()) {
                 help += ':';
                 for (const std::string &c: choices_) {
                     help += " " + c;
                 }
+            }
+            if (repeatable_) {
+                help += " (can be repeated)";
             }
             helps.push_back(help);
             ProgramArg a = flag_
@@ -124,6 +134,9 @@ namespace FLTKRetro {
                                                    helps.back().c_str(), FLTKR_VALUE_STRING);
             if (!flag_ && !positional_) {
                 a.value_name = value_name_.c_str();
+            }
+            if (repeatable_) {
+                a.action = FLTKR_ARG_APPEND;
             }
             if (!choices_.empty()) {
                 choices.emplace_back();
@@ -163,12 +176,16 @@ namespace FLTKRetro {
         }
 
         values_.clear();
+        all_values_.clear();
         for (const Spec &s: specs_) {
             if (!args_matches_present(&m, s.id.c_str())) {
                 continue;
             }
             const char *v = args_matches_get(&m, s.id.c_str());
             values_[s.id] = v ? v : "";
+            size_t n = 0;
+            const char *const *all = args_matches_values(&m, s.id.c_str(), &n);
+            all_values_[s.id].assign(all, all + n);
         }
         args_matches_free(&m);
 
@@ -212,6 +229,11 @@ namespace FLTKRetro {
     std::string Args::get(const std::string &id, const std::string &fallback) const {
         const auto it = values_.find(id);
         return it == values_.end() ? fallback : it->second;
+    }
+
+    std::vector<std::string> Args::get_all(const std::string &id) const {
+        const auto it = all_values_.find(id);
+        return it == all_values_.end() ? std::vector<std::string>{} : it->second;
     }
 
     Application::Application(const App_Info& info) :

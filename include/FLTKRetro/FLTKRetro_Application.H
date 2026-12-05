@@ -113,6 +113,22 @@ public:
                 const std::vector<std::string> &choices = {});
 
     /**
+     * Add a value option that may be given more than once (`-e A -e B`).
+     *
+     * Like @ref option, but every occurrence is kept: @ref get_all returns
+     * all the values in order, and @ref get the last one.
+     * @param[in] id Internal id used with @ref has / @ref get_all.
+     * @param[in] short_name One-letter switch, or 0 for none.
+     * @param[in] long_name Long name without the leading dashes.
+     * @param[in] value_name Placeholder in the help, e.g. `"EXPR"`.
+     * @param[in] help Help text.
+     * @param[in] choices Allowed values, or empty for any string.
+     */
+    void repeatable_option(const std::string &id, char short_name, const std::string &long_name,
+                           const std::string &value_name, const std::string &help,
+                           const std::vector<std::string> &choices = {});
+
+    /**
      * Add a positional argument.
      * @param[in] id Internal id used with @ref has / @ref get.
      * @param[in] value_name Placeholder in the help.
@@ -165,6 +181,15 @@ public:
      */
     [[nodiscard]] std::string get(const std::string &id, const std::string &fallback = "") const;
 
+    /**
+     * Every value of option @p id, in command-line order.
+     *
+     * An option added with @ref option has at most one value.
+     * @param[in] id Option id.
+     * @return The values; empty if @p id was not given.
+     */
+    [[nodiscard]] std::vector<std::string> get_all(const std::string &id) const;
+
     // The standard options, after parse() (and after Settings::fill()).
     std::string scheme;    ///< `--scheme` value, or filled from settings; empty if unset.
     std::string layout;    ///< `--layout` value, or filled from settings; empty if unset.
@@ -179,10 +204,12 @@ private:
         char short_name;
         bool flag, positional;
         std::vector<std::string> choices;
+        bool repeatable = false;
     };
     App_Info info_;
     std::vector<Spec> specs_;
     std::map<std::string, std::string> values_;   // present options -> value ("" for flags)
+    std::map<std::string, std::vector<std::string>> all_values_;   // present options -> every value
     std::vector<Check> checks_;
 };
 

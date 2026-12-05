@@ -23,6 +23,18 @@ leaves unset are filled from the [saved settings](settings-and-data.md) (unless
 parse: the resolved scheme, font, size, and layout, plus helpers to add
 application options (`flag()`, `option()`, ...) before `start()`.
 
+An option that may be given more than once is added with
+`repeatable_option()`. `get_all(id)` returns every value in command-line
+order, and `get(id)` the last:
+
+```cpp
+app.args().repeatable_option("eval", 'e', "eval", "EXPR", "Run an expression");
+// ... after start(): `prog -e 1+1 -e x` gives {"1+1", "x"}
+for (const std::string &expr : app.args().get_all("eval")) {
+    run(expr);
+}
+```
+
 `retro_demo` uses the same options. Its `--layout` view names are `editor`,
 `gallery`, `project`, and `output`. For example:
 

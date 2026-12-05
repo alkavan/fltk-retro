@@ -121,6 +121,37 @@ RETRO_TEST(args, own)
     CHECK(!err.empty());
 }
 
+RETRO_TEST(args, repeatable)
+{
+    FLTKRetro::Args b(info());
+    b.repeatable_option("eval", 'e', "eval", "EXPR", "Run an expression");
+    b.option("mode", 'm', "mode", "MODE", "Run mode");
+    CHECK(run(b, {"-e", "1+1", "--eval", "x", "-m", "a", "-m", "b", "-e", "3"}) == -1);
+    CHECK((b.get_all("eval") == std::vector<std::string>{"1+1", "x", "3"}));
+    CHECK_EQ(b.get("eval"), std::string("3"));
+    CHECK(b.has("eval"));
+    // A plain option keeps the last value.
+    CHECK((b.get_all("mode") == std::vector<std::string>{"b"}));
+    CHECK(b.get_all("nothing").empty());
+
+    // Not given: empty, and a second parse starts over.
+    FLTKRetro::Args c(info());
+    c.repeatable_option("eval", 'e', "eval", "EXPR", "Run an expression");
+    CHECK(run(c, {"-e", "x"}) == -1);
+    CHECK(run(c, {}) == -1);
+    CHECK(!c.has("eval") && c.get_all("eval").empty());
+
+    // Allowed values apply to each one; the help says it can repeat.
+    FLTKRetro::Args d(info());
+    d.repeatable_option("tag", 't', "tag", "TAG", "Add a tag", {"red", "blue"});
+    CHECK(run(d, {"-t", "red", "-t", "blue"}) == -1);
+    CHECK_EQ(d.get_all("tag").size(), size_t(2));
+    CHECK(run(d, {"-t", "red", "-t", "green"}) == 1);
+    std::string out;
+    CHECK(run(d, {"--help"}, &out) == 0);
+    CHECK(out.find("Add a tag: red blue (can be repeated)") != std::string::npos);
+}
+
 RETRO_TEST(args, help_version_errors)
 {
     std::string out, err;
