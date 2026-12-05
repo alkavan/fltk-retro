@@ -122,20 +122,26 @@ private:
 
 /**
  * Show a modal message dialog with an OK button. @p text may hold several lines.
+ *
+ * The text wraps at about 44 columns. With @p preformatted it keeps its line
+ * breaks and spacing, and the dialog is as wide as the longest line (at most
+ * the screen), which suits a table of keys.
  * @param[in] title Dialog title; may be null.
  * @param[in] text Message body.
+ * @param[in] preformatted true to show @p text as it is, without wrapping.
  */
-void message(const char *title, const std::string &text);
+void message(const char *title, const std::string &text, bool preformatted = false);
 
 /**
  * Ask a question with @p buttons left to right; returns the index pressed, or -1 for Esc.
  * @param[in] title Dialog title; may be null.
  * @param[in] text Message body; may hold several lines.
  * @param[in] buttons Labels, left to right; the first is the default.
+ * @param[in] preformatted true to show @p text as it is, without wrapping (see @ref message).
  * @return The index of the button that ended the dialog, or -1.
  */
 int ask(const char *title, const std::string &text,
-        const std::vector<std::string> &buttons = {"&Yes", "&No", "Cancel"});
+        const std::vector<std::string> &buttons = {"&Yes", "&No", "Cancel"}, bool preformatted = false);
 
 /**
  * A one-line input dialog; returns false when canceled.

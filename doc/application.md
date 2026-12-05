@@ -59,6 +59,10 @@ if (d.run() == 0) { /* OK: text->value(), ci->value() */ }
 Ready-made: `FLTKRetro::message`, `FLTKRetro::ask`, `FLTKRetro::input`,
 `FLTKRetro::choose_file`, `FLTKRetro::choose_font`.
 
+`message()` and `ask()` wrap their text at about 44 columns. Pass `true` as
+the last argument to show the text as it is (a table of keys): the lines keep
+their breaks and spacing, and the dialog is as wide as the longest line.
+
 `choose_file(title, pattern, path, true)` is a save dialog. It asks "Replace
 it?" before it accepts a file that exists; the default button is "No". An
 application that asks on its own passes `false` as the last argument.

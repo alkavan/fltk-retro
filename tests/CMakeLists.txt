@@ -23,6 +23,7 @@ set(RETRO_TEST_SOURCES
     test_main_window.cxx
     test_memo_view.cxx
     test_menu_shortcuts.cxx
+    test_message.cxx
     test_metrics.cxx
     test_palette.cxx
     test_settings.cxx

@@ -192,22 +192,58 @@ int text_height(const std::string &text, const int w)
     return th;
 }
 
-// A dialog with wrapped text at the top and buttons below; returns the result.
-int text_dialog(const char *title, const std::string &text, const std::vector<std::string> &buttons)
+// FLTK draws a left-aligned label inside its box with 3 pixels free on each side.
+constexpr int LABEL_INSET = 6;
+
+// Width of the widest line of @p text, and how many lines it has.
+void text_extent(const std::string &text, int &widest, int &lines)
+{
+    fl_font(font(), font_size());
+    widest = 0;
+    lines = 1;
+    for (std::size_t start = 0;;) {
+        const std::size_t end = text.find('\n', start);
+        const std::string line = text.substr(start, end == std::string::npos ? end : end - start);
+        widest = std::max(widest, static_cast<int>(std::lround(fl_width(line.c_str()))));
+        if (end == std::string::npos) {
+            return;
+        }
+        ++lines;
+        start = end + 1;
+    }
+}
+
+// A dialog with the text at the top and buttons below; returns the result.
+// The text wraps at about 44 columns, or when preformatted keeps its lines
+// and the dialog is as wide as the longest one (at most the screen).
+int text_dialog(const char *title, const std::string &text, const std::vector<std::string> &buttons,
+                const bool preformatted)
 {
     int bw = 0;
     for (const std::string &b : buttons) {
         bw += std::max(button_width(b.c_str()), 10 * m::cell_w() + m::shadow()) + m::gap();
     }
 
-    const int w = std::max(text_w(), bw) + 2 * m::dialog_x();
-    const int th = text_height(text, w - 2 * m::dialog_x());
+    int text_px = text_w(), th = 0;
+    if (preformatted) {
+        int lines = 0;
+        text_extent(text, text_px, lines);
+        text_px += LABEL_INSET;
+        th = lines * fl_height();
+        int sx = 0, sy = 0, sw = 0, sh = 0;
+        Fl::screen_work_area(sx, sy, sw, sh);
+        text_px = std::min(std::max(text_px, bw), sw - 2 * m::dialog_x());
+    }
+    const int w = std::max(text_px, bw) + 2 * m::dialog_x();
+    if (!preformatted) {
+        th = text_height(text, w - 2 * m::dialog_x());
+    }
     const int h = m::dialog_y() + th + 2 * m::gap() + m::button_h() + m::content_y() + 4;
     Dialog d(w, h, title);
 
     auto *t = new Fl_Box(Dialog::client_x(), Dialog::client_y(), d.client_w(), th);
     t->copy_label(text.c_str());
-    t->align(FL_ALIGN_INSIDE | FL_ALIGN_TOP_LEFT | FL_ALIGN_WRAP);
+    t->align(FL_ALIGN_INSIDE | FL_ALIGN_TOP_LEFT | (preformatted ? FL_ALIGN_CLIP : FL_ALIGN_WRAP));
     t->labeltype(FL_NORMAL_LABEL);
     d.add_buttons(buttons);
     d.end();
@@ -217,14 +253,15 @@ int text_dialog(const char *title, const std::string &text, const std::vector<st
 
 } // namespace
 
-void message(const char *title, const std::string &text)
+void message(const char *title, const std::string &text, const bool preformatted)
 {
-    text_dialog(title, text, {"&OK"});
+    text_dialog(title, text, {"&OK"}, preformatted);
 }
 
-int ask(const char *title, const std::string &text, const std::vector<std::string> &buttons)
+int ask(const char *title, const std::string &text, const std::vector<std::string> &buttons,
+        const bool preformatted)
 {
-    return text_dialog(title, text, buttons);
+    return text_dialog(title, text, buttons, preformatted);
 }
 
 bool input(const char *title, const char *prompt, std::string &value)
