@@ -4,8 +4,9 @@
 // Button face geometry, the parent color filled behind a pressed face, and
 // the focus ring (1 px inside the face, following it when the face is down).
 // style() picks the box that draws that face for every push-button kind.
-// A light button keeps a raised face (the lamp shows its state). No display
-// needed: the geometry is pure, and the widgets are styled, never shown.
+// A light button keeps a raised face (the lamp shows its state). The focus
+// ring of a toggle that is off matches a push button, including while the
+// mouse is still down. Widgets are styled and drawn offscreen, never shown.
 
 #include "retro_test.h"
 
@@ -13,11 +14,17 @@
 #include <FLTKRetro/fltkr_metrics.H>
 #include <FLTKRetro/fltkr_theme.H>
 
+#include <FL/Fl.H>
 #include <FL/Fl_Button.H>
 #include <FL/Fl_Group.H>
+#include <FL/Fl_Image_Surface.H>
 #include <FL/Fl_Light_Button.H>
 #include <FL/Fl_Repeat_Button.H>
 #include <FL/Fl_Toggle_Button.H>
+#include <FL/Fl_Window.H>
+
+#include <memory>
+#include <vector>
 
 using FLTKRetro::Default_Button;
 using FLTKRetro::Rect;
@@ -134,11 +141,11 @@ RETRO_TEST(button, style)
     CHECK(init_theme("classic"));
     Fl_Group group(0, 0, 200, 80);
     group.begin();
-    auto *push = new Fl_Button(0, 0, 80, m::button_h(), "&OK");
-    auto *toggle = new Fl_Toggle_Button(80, 0, 80, m::button_h(), "&Toggle");
-    auto *repeat = new Fl_Repeat_Button(0, 30, 80, m::button_h(), "&Repeat");
-    auto *lamp = new Fl_Light_Button(80, 30, 80, m::button_h(), "&Lamp");
-    auto *ok = new Default_Button(160, 0, 40, m::button_h(), "OK");
+    const auto *push = new Fl_Button(0, 0, 80, m::button_h(), "&OK");
+    const auto *toggle = new Fl_Toggle_Button(80, 0, 80, m::button_h(), "&Toggle");
+    const auto *repeat = new Fl_Repeat_Button(0, 30, 80, m::button_h(), "&Repeat");
+    const auto *lamp = new Fl_Light_Button(80, 30, 80, m::button_h(), "&Lamp");
+    const auto *ok = new Default_Button(160, 0, 40, m::button_h(), "OK");
     group.end();
     style(&group);
 
@@ -164,6 +171,58 @@ RETRO_TEST(button, style)
     CHECK(ok->down_box() == FLTKRetro::BUTTON_DOWN_BOX());
     CHECK(ok->color() == fl(Role::ButtonDefaultFace));
     CHECK(ok->selection_color() == fl(Role::ButtonDown));
+}
+
+// Pixels of @p w, drawn at its own size. The widget is not shown.
+std::vector<unsigned char> render_widget(Fl_Widget *w)
+{
+    Fl_Image_Surface surface(w->w(), w->h());
+    surface.draw(w, 0, 0);
+    const std::unique_ptr<Fl_RGB_Image> img(surface.image());
+    const int depth = img->d();
+    const int n = w->w() * w->h() * depth;
+    const auto *p = reinterpret_cast<const unsigned char *>(img->data()[0]);
+    return {p, p + n};
+}
+
+RETRO_TEST(button, toggle_focus_off)
+{
+    // A focused toggle that is off must use the same inset ring as a push
+    // button, even while it is still Fl::pushed() (clicking it off already
+    // set value to 0 and drew the raised box; release does not redraw).
+    CHECK(init_theme("classic"));
+    const int bw = 80, bh = m::button_h();
+
+    Fl_Window win(bw, bh);
+    win.begin();
+    auto *push = new Fl_Button(0, 0, bw, bh, "X");
+    auto *toggle = new Fl_Toggle_Button(0, 0, bw, bh, "X");
+    win.end();
+    style(&win);
+
+    auto ring = [](Fl_Button *b, const int value, Fl_Widget *pushed) {
+        b->hide();
+        b->show();
+        b->value(value);
+        Fl::focus(b);
+        Fl::pushed(pushed);
+        return render_widget(b);
+    };
+
+    push->hide();
+    toggle->hide();
+    const auto push_off = ring(push, 0, nullptr);
+    push->hide();
+    const auto toggle_off = ring(toggle, 0, nullptr);
+    const auto toggle_off_held = ring(toggle, 0, toggle);   // mouse still down after clicking off
+    const auto toggle_on = ring(toggle, 1, nullptr);
+
+    CHECK(toggle_off == push_off);
+    CHECK(toggle_off_held == push_off);
+    CHECK(toggle_on != push_off);
+
+    Fl::pushed(nullptr);
+    Fl::focus(nullptr);
 }
 
 } // namespace

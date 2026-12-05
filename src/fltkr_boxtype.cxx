@@ -108,23 +108,24 @@ void fill_behind(const int x, const int y, const int w, const int h)
     fl_rectf(x, y, w, h);
 }
 
-// The face is down while the mouse is held, or when a toggle (not a light
-// button) is on. Light buttons keep a raised face; the lamp shows the value.
+// The face is down when Fl_Button would draw the down box: value() is set
+// (a held push button, or a toggle that is on). A light button keeps a
+// raised face except while the mouse is held, when it draws fl_down(box()).
+// Fl::pushed() alone is not enough for a toggle: clicking it off already
+// sets value to 0 and draws the raised box, while the button is still the
+// pushed widget until release, and release does not redraw.
 bool button_face_down(const Fl_Widget *w)
 {
     if (!w) {
         return false;
     }
-    if (Fl::pushed() == w) {
-        return true;
-    }
     if (dynamic_cast<const Fl_Light_Button *>(w)) {
-        return false;
+        return Fl::pushed() == w;
     }
     if (const auto *b = dynamic_cast<const Fl_Button *>(w)) {
         return b->value() != 0;
     }
-    return false;
+    return Fl::pushed() == w;
 }
 
 const Fl_Widget *widget_for_box(const int x, const int y, const int w, const int h)
