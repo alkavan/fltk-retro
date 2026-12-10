@@ -40,6 +40,7 @@ namespace {
 namespace fs = std::filesystem;
 
 std::string g_vendor;
+std::vector<std::string> g_extra_dirs;   // add_font_dir()
 
 // Directory of the running program, or empty if it cannot be found.
 fs::path exe_dir()
@@ -86,7 +87,9 @@ void add_dir(std::vector<std::string> &dirs, const fs::path &dir)
     }
 }
 
-// Font numbers: the current face is THEME_FONT; every face also has its own
+// Font numbers: the current face is THEME_FONT, and THEME_FONT + FL_BOLD,
+// + FL_ITALIC and + FL_BOLD_ITALIC (the interface face has no other styles,
+// but widgets such as Fl_Help_View add them to a font number); every face also has its own
 // number after it (for widgets and previews), in font_faces() order.
 constexpr Fl_Font THEME_FONT = FL_FREE_FONT;
 
@@ -103,15 +106,47 @@ std::deque<Owned_Face> g_owned;
 const Font_Face *g_face = nullptr;
 Fl_Fontsize g_size = 16;
 
-// Add a font file for this process. True when the system took it.
-bool register_file(const std::string &path)
+#if !defined(_WIN32) && defined(RETRO_HAVE_FONTCONFIG)
+std::string xml_escape(const std::string &text)
+{
+    std::string out;
+    for (const char c : text) {
+        switch (c) {
+        case '&': out += "&amp;"; break;
+        case '<': out += "&lt;"; break;
+        case '>': out += "&gt;"; break;
+        case '"': out += "&quot;"; break;
+        default: out += c;
+        }
+    }
+    return out;
+}
+#endif
+
+// Add a font file for this process. True when the system took it. A non-empty
+// family replaces the file's own family name (fontconfig only).
+bool register_file(const std::string &path, const std::string &family = "")
 {
 #if defined(_WIN32)
+    (void)family;
     return AddFontResourceExA(path.c_str(), FR_PRIVATE, nullptr) > 0;
 #elif defined(RETRO_HAVE_FONTCONFIG)
-    return FcConfigAppFontAddFile(nullptr, reinterpret_cast<const FcChar8 *>(path.c_str())) == FcTrue;
+    FcConfig *config = FcConfigGetCurrent();
+    if (!family.empty()) {
+        // A scan rule, read before the file is scanned, renames its family.
+        const std::string rule =
+            "<?xml version=\"1.0\"?><!DOCTYPE fontconfig SYSTEM \"fonts.dtd\"><fontconfig>"
+            "<match target=\"scan\"><test name=\"file\"><string>" + xml_escape(path) +
+            "</string></test><edit name=\"family\" mode=\"assign_replace\"><string>" + xml_escape(family) +
+            "</string></edit></match></fontconfig>";
+        if (!FcConfigParseAndLoadFromMemory(config, reinterpret_cast<const FcChar8 *>(rule.c_str()), FcFalse)) {
+            return false;
+        }
+    }
+    return FcConfigAppFontAddFile(config, reinterpret_cast<const FcChar8 *>(path.c_str())) == FcTrue;
 #else
     (void)path;
+    (void)family;
     return false;   // no way to add a font file: use an installed copy, or courier
 #endif
 }
@@ -238,7 +273,47 @@ std::vector<std::string> font_dirs()
 #ifdef RETRO_SOURCE_FONT_DIR
     add_dir(dirs, RETRO_SOURCE_FONT_DIR);
 #endif
+    for (const std::string &d : g_extra_dirs) {
+        add_dir(dirs, d);
+    }
     return dirs;
+}
+
+void add_font_dir(const std::string &dir)
+{
+    if (!dir.empty()) {
+        g_extra_dirs.push_back(dir);
+    }
+}
+
+bool add_font_file(const std::string &file, const std::string &family, std::string *error)
+{
+    std::error_code ec;
+    std::string path;
+    if (fs::path(file).is_absolute()) {
+        path = file;
+    }
+    else if (!file.empty()) {
+        for (const std::string &dir : font_dirs()) {
+            if (const fs::path p = fs::path(dir) / file; fs::is_regular_file(p, ec)) {
+                path = p.string();
+                break;
+            }
+        }
+    }
+    if (path.empty() || !fs::is_regular_file(path, ec)) {
+        if (error) {
+            *error = "cannot find font file '" + file + "'";
+        }
+        return false;
+    }
+    if (!register_file(path, family)) {
+        if (error) {
+            *error = "cannot load " + path;
+        }
+        return false;
+    }
+    return true;
 }
 
 
@@ -318,7 +393,7 @@ Fl_Font load_font(const std::string &id, std::string *error)
     if (!load(*f, error)) {
         return -1;
     }
-    const Fl_Font n = THEME_FONT + 1 + static_cast<Fl_Font>(f - font_faces().data());
+    const Fl_Font n = THEME_FONT + 4 + static_cast<Fl_Font>(f - font_faces().data());
     if (*f->file) {
         Fl::set_font(n, fltk_name(*f));
     }
@@ -351,10 +426,12 @@ bool set_font(const std::string &id, int size, std::string *error)
     if (n < 0) {
         return false;
     }
-    Fl::set_font(THEME_FONT, n);
-    // FLTK's default font (dialogs we did not build, tooltips) is the theme font too.
-    Fl::set_font(FL_HELVETICA, THEME_FONT);
-    Fl::set_font(FL_HELVETICA_BOLD, THEME_FONT);
+    // FLTK's default font (dialogs we did not build, tooltips) is the theme font too,
+    // in all four styles.
+    for (Fl_Font style = 0; style < 4; ++style) {
+        Fl::set_font(THEME_FONT + style, n);
+        Fl::set_font(FL_HELVETICA + style, n);
+    }
     g_face = f;
     g_size = size;
     FL_NORMAL_SIZE = size;
@@ -379,7 +456,9 @@ Fl_Font font()
     // Until set_font() succeeds the theme slot is empty, and measuring text
     // with it would crash: borrow FLTK's Courier meanwhile.
     if (!g_face) {
-        Fl::set_font(THEME_FONT, FL_COURIER);
+        for (Fl_Font style = 0; style < 4; ++style) {
+            Fl::set_font(THEME_FONT + style, FL_COURIER);
+        }
     }
     return THEME_FONT;
 }

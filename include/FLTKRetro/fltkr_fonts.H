@@ -68,6 +68,45 @@ const std::vector<Font_Face> &font_faces();
 bool add_font(const Font_Face &face, std::string *error = nullptr);
 
 /**
+ * Add a font file for this process without making it an interface face.
+ *
+ * For faces that a widget draws with, such as an editor's text font or a
+ * document font, that should not be offered as the interface font (they are
+ * not added to @ref font_faces). A relative @p file is looked up in
+ * @ref font_dirs, an absolute one is used as it is.
+ *
+ * With fontconfig, a non-empty @p family replaces the family name stored in
+ * the file, for this process. Give each file, or each set of styles, a family
+ * of its own, and FLTK opens exactly that file: never an installed font of
+ * the same name, nor another weight of the family. Windows cannot rename a
+ * font: there @p family is ignored and the file's own family name applies.
+ *
+ * Then give the face an FLTK font number with `Fl::set_font(n, name)`, where
+ * @c name is FLTK's style letter (`' '` regular, `'B'` bold, `'I'` italic,
+ * `'P'` bold italic) followed by the family name; the string must live as
+ * long as it is used.
+ * @code
+ * FLTKRetro::add_font_dir(MY_SOURCE_DIR "/fonts");
+ * FLTKRetro::add_font_file("Mono/Mono-Regular.ttf", "MyApp Mono");
+ * Fl::set_font(MY_FONT, " MyApp Mono");
+ * @endcode
+ * @param[in] file The file: a path relative to a font directory, or absolute.
+ * @param[in] family The family name to open it by; empty keeps the file's own.
+ * @param[out] error Optional reason when the result is false.
+ * @return true if the file was found and added.
+ */
+bool add_font_file(const std::string &file, const std::string &family = "", std::string *error = nullptr);
+
+/**
+ * Search @p dir for font files too, after the other @ref font_dirs.
+ *
+ * For example the application's own source tree, so it finds its fonts when
+ * it runs from a build directory.
+ * @param[in] dir A directory; empty is ignored.
+ */
+void add_font_dir(const std::string &dir);
+
+/**
  * Look up a face by @ref Font_Face::id.
  * @param[in] id Face identifier, e.g. `"vga8x16"`.
  * @return A pointer into @ref font_faces, or nullptr if @p id is unknown.
@@ -154,7 +193,10 @@ const Font_Face &font_face();
  * The FLTK font number of the current interface font.
  *
  * Before the first successful @ref set_font the slot holds FLTK's Courier, so
- * measuring text (@ref text_width) is safe at any time.
+ * measuring text (@ref text_width) is safe at any time. The numbers
+ * `font() + FL_BOLD`, `+ FL_ITALIC` and `+ FL_BOLD_ITALIC` are the same face,
+ * so widgets that add a style to their font (Fl_Help_View, style tables) work
+ * with it; so are FL_HELVETICA and its styles, FLTK's default font.
  * @return The reserved theme slot (always @c FL_FREE_FONT).
  */
 Fl_Font font();
@@ -174,6 +216,7 @@ Fl_Fontsize font_size();
  *    @ref App_Info::vendor of the @ref Application (omitted if none).
  * 4. The source tree's `fonts/`, so a program run from a build tree works
  *    without being installed.
+ * 5. The directories added with @ref add_font_dir.
  *
  * An application installs its program and those fonts with `retro_install`
  * (`bin/<app>` and `share/<vendor>/fonts`).

@@ -14,6 +14,7 @@
 #include <FLTKRetro/fltkr_fonts.H>
 
 #include <FL/Fl_Box.H>
+#include <FL/Fl_Help_View.H>
 #include <FL/Fl_Image_Surface.H>
 #include <FL/Fl_RGB_Image.H>
 #include <FL/fl_draw.H>
@@ -86,8 +87,8 @@ std::string copy_bundled_font(const std::string &dir, const std::string &to)
     namespace fs = std::filesystem;
     std::error_code ec;
     for (const std::string &d : font_dirs()) {
-        const fs::path from = fs::path(d) / "PxPlus_IBM_VGA_8x16.ttf";
-        if (fs::is_regular_file(from, ec)) {
+        if (const fs::path from = fs::path(d) / "PxPlus_IBM_VGA_8x16.ttf";
+            fs::is_regular_file(from, ec)) {
             fs::copy_file(from, fs::path(dir) / to, ec);
             return ec ? "" : (fs::path(dir) / to).string();
         }
@@ -106,11 +107,11 @@ RETRO_TEST(fonts, add_font)
     using FLTKRetro::Font_Face;
     const std::size_t before = FLTKRetro::font_faces().size();
     const Font_Face *first = &FLTKRetro::font_faces().front();
-    FLTKRetro::Args args({"tool", "Tool", "1.0", "test"});   // made before the face is added
+    FLTKRetro::Args args({.name = "tool", .title = "Tool", .version = "1.0", .about = "test"});   // made before the face is added
 
     // Refused: nothing is registered, and the reason is given.
-    const Font_Face good = {.id = "mine", .name = "Mine", .family = "PxPlus IBM VGA 8x16", .file = "Mine.ttf", .size = 14};
-    auto refused = [&](Font_Face f) {
+    constexpr Font_Face good = {.id = "mine", .name = "Mine", .family = "PxPlus IBM VGA 8x16", .file = "Mine.ttf", .size = 14};
+    auto refused = [&](const Font_Face &f) {
         std::string error;
         CHECK(!FLTKRetro::add_font(f, &error));
         CHECK(!error.empty());
@@ -231,7 +232,7 @@ RETRO_TEST(fonts, other_face)
     CHECK(small_w > 0 && small_h > 0);
 
     // Offscreen: the same label in the two faces is not the same picture.
-    auto render = [](Fl_Font font, int size) {
+    auto render = [](const Fl_Font font, const int size) {
         constexpr int W = 80, H = 20;
         Fl_Box b(0, 0, W, H, "v0");
         b.box(FL_FLAT_BOX);
@@ -242,11 +243,89 @@ RETRO_TEST(fonts, other_face)
         b.align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
         Fl_Image_Surface surface(W, H);
         surface.draw(&b);
-        std::unique_ptr<Fl_RGB_Image> img(surface.image());
+        const std::unique_ptr<Fl_RGB_Image> img(surface.image());
         const int depth = img->d();
         return std::vector<unsigned char>(
             reinterpret_cast<const unsigned char *>(img->data()[0]),
             reinterpret_cast<const unsigned char *>(img->data()[0]) + W * H * depth);
     };
     CHECK(render(n, face->size) != render(iface_font, iface_size));
+}
+
+namespace {
+
+// A label drawn offscreen in one font, as pixels.
+std::vector<unsigned char> render_label(const Fl_Font font, const int size)
+{
+    constexpr int W = 80, H = 20;
+    Fl_Box b(0, 0, W, H, "Ag0");
+    b.box(FL_FLAT_BOX);
+    b.color(FL_BLACK);
+    b.labelcolor(FL_WHITE);
+    b.labelfont(font);
+    b.labelsize(size);
+    b.align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT);
+    Fl_Image_Surface surface(W, H);
+    surface.draw(&b);
+    const std::unique_ptr<Fl_RGB_Image> img(surface.image());
+    const auto *data = reinterpret_cast<const unsigned char *>(img->data()[0]);
+    return std::vector<unsigned char>(data, data + W * H * img->d());
+}
+
+} // namespace
+
+RETRO_TEST(fonts, add_font_file)
+{
+    const std::string dir = retro_test::make_temp_dir("FLTKRetro-fontfile");
+    const std::string copy = copy_bundled_font(dir, "Other.ttf");
+    REQUIRE(!copy.empty());
+    const std::size_t faces = FLTKRetro::font_faces().size();
+
+    // Not found: false and a reason, for a relative and an absolute name.
+    std::string error;
+    CHECK(!FLTKRetro::add_font_file("Other.ttf", "", &error));
+    CHECK(!error.empty());
+    CHECK(!FLTKRetro::add_font_file(dir + "/Missing.ttf", "", nullptr));
+
+    // A directory added with add_font_dir() is searched last.
+    FLTKRetro::add_font_dir(dir);
+    CHECK(FLTKRetro::font_dirs().back() == std::filesystem::path(dir).lexically_normal().string());
+    CHECK(FLTKRetro::add_font_file("Other.ttf", "Retro Test Private", &error));
+    CHECK(FLTKRetro::add_font_file(copy));   // absolute, own family
+    CHECK(FLTKRetro::font_faces().size() == faces);   // not an interface face
+
+#if !defined(_WIN32)
+    // The private family opens the file (the same glyphs as vga8x16); an unknown
+    // family gets a fallback font.
+    const Fl_Font vga = FLTKRetro::load_font("vga8x16");
+    REQUIRE(vga >= 0);
+    constexpr Fl_Font mine = FL_FREE_FONT + 200, other = FL_FREE_FONT + 201;
+    Fl::set_font(mine, " Retro Test Private");
+    Fl::set_font(other, " Retro Test No Such Family");
+    CHECK(render_label(mine, 16) == render_label(vga, 16));
+    CHECK(render_label(other, 16) != render_label(vga, 16));
+#endif
+    std::filesystem::remove_all(dir);
+}
+
+RETRO_TEST(fonts, interface_styles)
+{
+    // The interface face has no bold or italic, but widgets add FL_BOLD / FL_ITALIC
+    // to their font number: those numbers are the same face, not empty slots.
+    REQUIRE(FLTKRetro::set_font("vga8x16", 16));
+    const Fl_Font f = FLTKRetro::font();
+    const std::vector<unsigned char> plain = render_label(f, 16);
+    CHECK(render_label(f + FL_BOLD, 16) == plain);
+    CHECK(render_label(f + FL_ITALIC, 16) == plain);
+    CHECK(render_label(f + FL_BOLD_ITALIC, 16) == plain);
+    CHECK(render_label(FL_HELVETICA_BOLD_ITALIC, 16) == plain);
+
+    // Fl_Help_View draws <b> and <i> that way (it crashed on an empty slot).
+    Fl_Help_View view(0, 0, 200, 100);
+    view.textfont(f);
+    view.textsize(16);
+    view.value("<p>plain <b>bold</b> <i>italic</i> <b><i>both</i></b></p>");
+    Fl_Image_Surface surface(200, 100);
+    surface.draw(&view);
+    CHECK(view.size() > 0);
 }
