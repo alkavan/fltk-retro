@@ -39,6 +39,11 @@ Every hotkey has a role of its own (`Hotkey`, `MenuHotkey`, `ButtonHotkey`,
 `StatusHotkey`), and the tests check that in every scheme it differs from the
 text and the background it is drawn on.
 
+`CodeBg` and `CodeText` (group "Inline code") are the badge of an inline
+`code` span in a rendered document: a background a little apart from the tool
+window it sits on, with text readable on it. The tests check that pair too,
+and that `CodeBg` differs from `ToolBg` (at least 1.35:1).
+
 The tests also check the contrast of text on its background (WCAG AA, 4.5:1)
 in every built-in scheme. `synthwave84` and `phosphor-night` pass for every
 pair. `classic`, `turbo` and `mono` keep a short list of CGA pairs below

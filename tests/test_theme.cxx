@@ -72,6 +72,8 @@ RETRO_TEST(theme, roles)
     CHECK(std::string(FLTKRetro::role_group(Role::Desktop)) == "Desktop");
     CHECK(std::string(FLTKRetro::role_group(Role::StatusHotkey)) == "Menus and status line");
     CHECK(std::string(FLTKRetro::role_group(Role::MsgNote)) == "Messages");
+    CHECK(std::string(FLTKRetro::role_group(Role::CodeText)) == "Inline code");
+    CHECK(FLTKRetro::role_label(Role::CodeBg) == "Code background");
     std::set<std::string> keys;
     for (int i = 0; i < FLTKRetro::ROLE_COUNT; ++i) {
         auto r = Role::Count;
@@ -198,6 +200,7 @@ RETRO_TEST(theme, contrast)
         {Role::EditorText, Role::EditorSelBg},
         {Role::MsgText, Role::WinBg}, {Role::MsgError, Role::WinBg}, {Role::MsgWarning, Role::WinBg},
         {Role::MsgNote, Role::WinBg},
+        {Role::CodeText, Role::CodeBg},   // an inline code badge
     };
 
     // scheme, text, background, and why the CGA pair is kept below 4.5:1.
@@ -261,6 +264,12 @@ RETRO_TEST(theme, contrast)
             }
             CHECK(ratio >= 4.5);
         }
+        // The badge stands out from the tool window it is drawn on.
+        const double badge = contrast(*t, Role::CodeBg, Role::ToolBg);
+        if (badge < 1.35) {
+            std::fprintf(stderr, "%s: CodeBg on ToolBg is %.2f:1\n", t->id.c_str(), badge);
+        }
+        CHECK(badge >= 1.35);
     }
     // Every documented exception is still a pair we check (no stale entries).
     for (const Exception &e : allowed) {

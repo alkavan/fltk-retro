@@ -123,6 +123,9 @@ enum class Role {
     MsgError,            ///< Error log line.
     MsgWarning,          ///< Warning log line.
     MsgNote,             ///< Note log line.
+    // Inline code (a badge on any surface)
+    CodeBg,              ///< Inline code badge background.
+    CodeText,            ///< Inline code badge text.
     Count                ///< Number of roles; not itself a color role.
 };
 

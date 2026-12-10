@@ -42,6 +42,7 @@ const char *const ROLE_NAMES[] = {
     "EditorText", "EditorKeyword", "EditorComment", "EditorString", "EditorNumber", "EditorPreproc",
     "EditorSelBg",
     "MsgText", "MsgError", "MsgWarning", "MsgNote",
+    "CodeBg", "CodeText",
 };
 static_assert(std::size(ROLE_NAMES) == ROLE_COUNT, "a role has no name");
 
@@ -118,6 +119,7 @@ const Scheme CLASSIC = make_scheme("classic", "Borland Classic (blue)",
     {R::EditorPreproc, C::LightGreen}, {R::EditorSelBg, C::Cyan},
     {R::MsgText, C::LightGray}, {R::MsgError, C::LightRed}, {R::MsgWarning, C::Yellow},
     {R::MsgNote, C::LightCyan},
+    {R::CodeBg, C::LightCyan}, {R::CodeText, C::Black},
 });
 
 // Early Turbo Pascal: yellow text on black, cyan frames and bars, blue dialogs.
@@ -153,6 +155,7 @@ const Scheme TURBO = make_scheme("turbo", "Turbo Pascal (black)",
     {R::EditorPreproc, C::LightRed}, {R::EditorSelBg, C::Blue},
     {R::MsgText, C::LightGray}, {R::MsgError, C::LightRed}, {R::MsgWarning, C::Yellow},
     {R::MsgNote, C::LightCyan},
+    {R::CodeBg, C::DarkGray}, {R::CodeText, C::White},
 });
 
 // Monochrome, as Turbo Vision on a monochrome adapter: black, two grays and
@@ -192,6 +195,7 @@ const Scheme MONO = make_scheme("mono", "Monochrome (black and white)",
     {R::EditorSelBg, C::DarkGray},
     {R::MsgText, C::LightGray}, {R::MsgError, C::White}, {R::MsgWarning, C::White},
     {R::MsgNote, C::LightGray},
+    {R::CodeBg, C::DarkGray}, {R::CodeText, C::White},
 });
 
 // After SynthWave '84 by Robb Owen (MIT; github.com/robb0wen/synthwave-vscode):
@@ -229,6 +233,7 @@ const Scheme SYNTHWAVE84 = with_palette(make_scheme("synthwave84", "SynthWave '8
     {R::EditorPreproc, C::LightGreen}, {R::EditorSelBg, C::DarkGray},
     {R::MsgText, C::White}, {R::MsgError, C::LightRed}, {R::MsgWarning, C::Yellow},
     {R::MsgNote, C::LightCyan},
+    {R::CodeBg, C::Magenta}, {R::CodeText, C::White},
 }), {
     0x171520,   // Black:        the darkest panel (desktop, shadows)
     0x262335,   // Blue:         the editor's indigo
@@ -283,6 +288,7 @@ const Scheme PHOSPHOR_NIGHT = with_palette(make_scheme("phosphor-night", "Phosph
     {R::EditorPreproc, C::Brown}, {R::EditorSelBg, C::DarkGray},
     {R::MsgText, C::White}, {R::MsgError, C::Red}, {R::MsgWarning, C::Yellow},
     {R::MsgNote, C::LightCyan},
+    {R::CodeBg, C::DarkGray}, {R::CodeText, C::White},
 }), {
     0x0D1116,   // Black:        the main near-black background (desktop, editor)
     0x0F1829,   // Blue:         a slightly lifted panel (tool windows, lists)
@@ -320,6 +326,7 @@ const Group GROUPS[] = {
     {.first = Role::Hotkey, .name = "Controls"},
     {.first = Role::EditorText, .name = "Editor"},
     {.first = Role::MsgText, .name = "Messages"},
+    {.first = Role::CodeBg, .name = "Inline code"},
 };
 
 // Words of a role name spelled out for people: "Sel" -> "selected".
