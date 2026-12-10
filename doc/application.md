@@ -62,7 +62,7 @@ if (d.run() == 0) { /* OK: text->value(), ci->value() */ }
 ```
 
 Ready-made: `FLTKRetro::message`, `FLTKRetro::ask`, `FLTKRetro::input`,
-`FLTKRetro::choose_file`, `FLTKRetro::choose_font`.
+`FLTKRetro::choose_file`, `FLTKRetro::choose_folder`, `FLTKRetro::choose_font`.
 
 `message()` and `ask()` wrap their text at about 44 columns. Pass `true` as
 the last argument to show the text as it is (a table of keys): the lines keep

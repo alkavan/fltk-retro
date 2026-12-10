@@ -453,6 +453,7 @@ struct FileDialog {
     std::string pattern, dir, where_text;
     bool save;
     bool confirm_overwrite;
+    bool folder = false;   // choose_folder(): list folders only, pick one
 
     void list(const std::string &d)
     {
@@ -473,7 +474,7 @@ struct FileDialog {
             if (e.is_directory(ec)) {
                 dirs.push_back(n + "/");
             }
-            else if (fl_filename_match(n.c_str(), pattern.c_str())) {
+            else if (!folder && fl_filename_match(n.c_str(), pattern.c_str())) {
                 plain.push_back(n);
             }
         }
@@ -493,13 +494,17 @@ struct FileDialog {
             files->add(n.c_str());
         }
 
-        where_text = dir + "/" + pattern;
+        where_text = folder ? dir : dir + "/" + pattern;
+        if (folder) {
+            name->value(dir.c_str());
+        }
         where->label(where_text.c_str());
         dialog->redraw();
     }
 
-    // Enter a directory, or accept a file. Returns true when done.
-    bool pick(const std::string &entry)
+    // Enter a directory, or accept a file (a folder with choose_folder()).
+    // Returns true when done.
+    bool pick(const std::string &entry, bool enter = false)
     {
         if (entry.empty()) {
             return false;
@@ -507,9 +512,18 @@ struct FileDialog {
 
         const fs::path p = fs::path(entry).is_absolute() ? fs::path(entry) : fs::path(dir) / entry;
         std::error_code ec;
+        if (folder && !enter) {
+            if (!fs::is_directory(p, ec)) {
+                return false;
+            }
+            name->value(fs::weakly_canonical(p, ec).string().c_str());
+            return true;
+        }
         if (fs::is_directory(p, ec)) {
             list(p.string());
-            name->value("");
+            if (!folder) {
+                name->value("");
+            }
             return false;
         }
 
@@ -538,9 +552,12 @@ struct FileDialog {
         const std::string entry = fd->files->text(line);
         if (Fl::event_clicks()) {   // double click: open
             Fl::event_clicks(0);
-            if (fd->pick(entry)) {
+            if (fd->pick(entry, fd->folder)) {   // a folder is entered, not chosen
                 fd->dialog->done(0);
             }
+        }
+        else if (fd->folder) {
+            fd->name->value((fs::path(fd->dir) / entry).lexically_normal().string().c_str());
         }
         else if (entry.back() != '/') {
             fd->name->value(entry.c_str());
@@ -549,7 +566,10 @@ struct FileDialog {
 };
 } // namespace
 
-bool choose_file(const char *title, const char *pattern, std::string &path, bool save, bool confirm_overwrite)
+namespace {
+
+bool file_dialog(const char *title, const char *pattern, std::string &path, bool save, bool confirm_overwrite,
+                 bool folder)
 {
     const int W = 60 * m::cell_w(), H = 400;
     Dialog d(W, H, title);
@@ -566,10 +586,11 @@ bool choose_file(const char *title, const char *pattern, std::string &path, bool
         .dir = "",
         .where_text = "",
         .save = save,
-        .confirm_overwrite = confirm_overwrite
+        .confirm_overwrite = confirm_overwrite,
+        .folder = folder
     };
 
-    fd.name = f.field<Fl_Input>("&Name");
+    fd.name = f.field<Fl_Input>(folder ? "&Folder" : "&Name");
     const int list_h = d.buttons_y() - f.y() - m::label_h() - m::label_h() - m::gap();
     fd.files = f.field<Fl_Hold_Browser>("&Files", list_h);
     fd.files->callback(FileDialog::browser_cb, &fd);
@@ -579,7 +600,8 @@ bool choose_file(const char *title, const char *pattern, std::string &path, bool
 
     // Buttons on the right, top to bottom, like the Borland dialog.
     const int bw = 12 * m::cell_w() + m::shadow();
-    auto *open = new Default_Button(bx, fd.name->y(), bw, m::button_h(), save ? "&Save" : "&Open");
+    auto *open = new Default_Button(bx, fd.name->y(), bw, m::button_h(),
+                                    folder ? "&Select" : save ? "&Save" : "&Open");
     auto *cancel = new Fl_Button(bx, fd.name->y() + m::button_h() + m::gap(), bw, m::button_h(), "Cancel");
     open->callback([](Fl_Widget *, void *data) {
         if (auto *fd_ = static_cast<FileDialog *>(data); fd_->pick(fd_->name->value())) {
@@ -607,6 +629,18 @@ bool choose_file(const char *title, const char *pattern, std::string &path, bool
 
     path = fd.name->value();
     return true;
+}
+
+} // namespace
+
+bool choose_file(const char *title, const char *pattern, std::string &path, bool save, bool confirm_overwrite)
+{
+    return file_dialog(title, pattern, path, save, confirm_overwrite, false);
+}
+
+bool choose_folder(const char *title, std::string &path)
+{
+    return file_dialog(title, nullptr, path, false, false, true);
 }
 
 } // namespace FLTKRetro

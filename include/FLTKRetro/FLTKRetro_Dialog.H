@@ -207,6 +207,17 @@ bool choose_file(const char *title, const char *pattern, std::string &path, bool
                  bool confirm_overwrite = true);
 
 /**
+ * `"Choose a Folder"`: the file dialog, listing folders only.
+ *
+ * A double click opens a folder; *Select* returns the folder in the field: the
+ * one clicked, or the one being listed.
+ * @param[in] title Dialog title; may be null.
+ * @param[in,out] path Start folder, replaced on Select by an absolute path.
+ * @return true if Select was pressed.
+ */
+bool choose_folder(const char *title, std::string &path);
+
+/**
  * Whether a save dialog should ask before accepting a path that already exists.
  *
  * True only when @p save and @p confirm_overwrite are both true and the chosen
