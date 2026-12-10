@@ -3,7 +3,7 @@
 
 /**
  * @file FLTKRetro_Main_Window.H
- * The IDE frame: a menu bar, the desktop of split panes, and a status line.
+ * The IDE frame: a menu bar, an optional toolbar, the desktop of split panes, and a status line.
  */
 
 #pragma once
@@ -90,7 +90,8 @@ void keys_help(const std::vector<Key_Line> &lines, const char *title = "Keyboard
 /**
  * Top-level window that owns the menu bar, desktop, and status line.
  *
- * The window owns those three children and deletes them with itself.
+ * The window owns those three children and deletes them with itself, and the
+ * toolbar if the application adds one.
  */
 class Main_Window : public Fl_Double_Window {
 public:
@@ -115,6 +116,23 @@ public:
      * @return The desktop; never null after construction.
      */
     [[nodiscard]] Desktop *desktop() const { return desktop_; }
+
+    /**
+     * Put @p bar between the menu bar and the desktop, across the full width.
+     *
+     * The window takes ownership. The bar keeps the height it has; if that
+     * depends on the font (button rows do), make it a @ref Themed widget that
+     * resizes itself in @ref Themed::apply_theme: @ref refresh restyles the
+     * window and then lays it out again. Call once.
+     * @param[in] bar The toolbar; a null pointer is ignored.
+     */
+    void set_toolbar(Fl_Widget *bar);
+
+    /**
+     * The toolbar set with @ref set_toolbar.
+     * @return The bar, or null if there is none.
+     */
+    [[nodiscard]] Fl_Widget *toolbar() const { return toolbar_; }
 
     /**
      * The status line at the bottom (owned by this window).
@@ -186,9 +204,11 @@ public:
 
 private:
     [[nodiscard]] Size min_window_size() const;
+    void place() const;
     static void grow_cb(void *data);
 
     Menu_Bar *menu_;
+    Fl_Widget *toolbar_ = nullptr;
     Desktop *desktop_;
     Status_Line *status_;
     Window_Keys keys_;

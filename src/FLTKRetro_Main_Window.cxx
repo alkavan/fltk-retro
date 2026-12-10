@@ -70,7 +70,32 @@ Main_Window::~Main_Window() { Fl::remove_timeout(grow_cb, this); }
 Size Main_Window::min_window_size() const
 {
     const auto [w, h] = desktop_->min_size();
-    return {.w = w, .h = h + 2 * metrics::bar_h()};
+    return {.w = w, .h = h + 2 * metrics::bar_h() + (toolbar_ ? toolbar_->h() : 0)};
+}
+
+// The bars and the desktop between them, on the current metrics.
+void Main_Window::place() const
+{
+    const int bar = metrics::bar_h();
+    const int top = bar + (toolbar_ ? toolbar_->h() : 0);
+    menu_->resize(0, 0, w(), bar);
+    if (toolbar_) {
+        toolbar_->resize(0, bar, w(), toolbar_->h());
+    }
+    desktop_->resize(0, top, w(), h() - top - bar);
+    status_->resize(0, h() - bar, w(), bar);
+}
+
+void Main_Window::set_toolbar(Fl_Widget *bar)
+{
+    if (!bar || toolbar_) {
+        return;
+    }
+    toolbar_ = bar;
+    add(bar);
+    place();
+    init_sizes();
+    fit_desktop();
 }
 
 void Main_Window::fit_desktop()
@@ -106,13 +131,12 @@ void Main_Window::resize(const int nx, const int ny, const int nw, const int nh)
 
 void Main_Window::refresh()
 {
-    const int bar = metrics::bar_h();
-    menu_->resize(0, 0, w(), bar);
-    status_->resize(0, h() - bar, w(), bar);
-    desktop_->resize(0, bar, w(), h() - 2 * bar);
+    place();
     init_sizes();
     desktop_->rebuild();
-    restyle_all();
+    restyle_all();   // a toolbar may change its height here
+    place();
+    init_sizes();
     fit_desktop();
     redraw();
 }

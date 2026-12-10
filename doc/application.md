@@ -40,6 +40,11 @@ int main(int argc, char **argv)
 }
 ```
 
+`win.set_toolbar(bar)` puts a widget of your own (a row of buttons) between the menu
+bar and the desktop, across the full width; the window owns it. Make it a
+`Themed` widget that sizes itself in `apply_theme()` if its height follows the
+font: `Main_Window::refresh()` restyles and then lays the window out again.
+
 `status_line()->message(text)` shows a message after the hints for a few
 seconds. A message has priority over the right-hand `info()` text: if it does
 not fit before it, the info text is hidden until the message clears, and a

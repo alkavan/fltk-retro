@@ -1,13 +1,14 @@
 // SPDX-FileCopyrightText: 2026 Igal Alkon
 // SPDX-License-Identifier: BSD-2-Clause
 
-// The main window: Esc at the top level, and "Change View" items for kind
-// labels with '/' and '&'.
+// The main window: Esc at the top level, "Change View" items for kind
+// labels with '/' and '&', and the toolbar between the menu bar and the desktop.
 
 #include "retro_test.h"
 
 #include <FLTKRetro/FLTKRetro_Desktop.H>
 #include <FLTKRetro/FLTKRetro_Main_Window.H>
+#include <FLTKRetro/fltkr_metrics.H>
 
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
@@ -220,3 +221,30 @@ RETRO_TEST(main_window, standard_key_help)
     CHECK(has_key("F10"));
 }
 
+
+RETRO_TEST(main_window, toolbar)
+{
+    FLTKRetro::Main_Window win(640, 400, "Test");
+    const int bar = FLTKRetro::metrics::bar_h();
+    CHECK(win.toolbar() == nullptr);
+    CHECK_EQ(win.desktop()->y(), bar);
+
+    auto *tool = new Fl_Box(0, 0, 10, 30);
+    win.set_toolbar(tool);
+    CHECK(win.toolbar() == tool);
+    CHECK_EQ(tool->y(), bar);
+    CHECK_EQ(tool->w(), 640);   // across the whole width
+    CHECK_EQ(win.desktop()->y(), bar + 30);
+    CHECK_EQ(win.desktop()->y() + win.desktop()->h(), 400 - bar);
+
+    win.resize(win.x(), win.y(), 800, 500);
+    CHECK_EQ(tool->w(), 800);
+    CHECK_EQ(tool->h(), 30);
+    CHECK_EQ(win.desktop()->y(), bar + 30);
+    CHECK_EQ(win.desktop()->y() + win.desktop()->h(), 500 - bar);
+
+    tool->size(tool->w(), 40);   // a taller bar after a font change
+    win.refresh();
+    CHECK_EQ(win.desktop()->y(), bar + 40);
+    CHECK_EQ(win.desktop()->y() + win.desktop()->h(), 500 - bar);
+}
