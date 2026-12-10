@@ -1,18 +1,20 @@
 # SPDX-FileCopyrightText: 2026 Igal Alkon
 # SPDX-License-Identifier: BSD-2-Clause
 
-# Default: the source tree in deps/fltk (see README: git clone --branch release-1.4.5 ...).
+# Default: the source tree in deps/fltk (see README: git clone --branch release-1.4.5 ...),
+# or another FLTK source tree with -DRETRO_FLTK_DIR=<path>.
 # Alternative: -DRETRO_SYSTEM_FLTK=ON uses an installed FLTK 1.4 (find_package CONFIG).
 
 option(RETRO_SYSTEM_FLTK "Use an installed FLTK 1.4 instead of deps/fltk" OFF)
+set(RETRO_FLTK_DIR ${PROJECT_SOURCE_DIR}/deps/fltk CACHE PATH "FLTK 1.4 source tree")
 
 if(NOT RETRO_SYSTEM_FLTK)
-    set(FLTK_DIR_SOURCE ${PROJECT_SOURCE_DIR}/deps/fltk)
+    set(FLTK_DIR_SOURCE ${RETRO_FLTK_DIR})
     if(NOT EXISTS ${FLTK_DIR_SOURCE}/CMakeLists.txt)
         message(FATAL_ERROR
-            "FLTK sources not found in deps/fltk. Run:\n"
+            "FLTK sources not found in ${FLTK_DIR_SOURCE}. Run:\n"
             "  git clone --branch release-1.4.5 --depth 1 https://github.com/fltk/fltk.git deps/fltk\n"
-            "or configure with -DRETRO_SYSTEM_FLTK=ON.")
+            "or configure with -DRETRO_FLTK_DIR=<FLTK source tree> or -DRETRO_SYSTEM_FLTK=ON.")
     endif()
     set(FLTK_BUILD_SHARED_LIBS   OFF CACHE BOOL "" FORCE)  # static only
     set(FLTK_BUILD_TEST          OFF CACHE BOOL "" FORCE)

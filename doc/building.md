@@ -20,6 +20,7 @@ ctest --test-dir build
 | `RETRO_BUILD_TESTS` | ON (off as a subproject) | build `retro_tests` and the CTest suite |
 | `RETRO_INSTALL_DEMO` | ON (off as a subproject) | install `retro_demo` with `cmake --install` |
 | `RETRO_INSTALL` | ON (off as a subproject) | install the library, headers, fonts, license, CMake package, and the bundled FLTK |
+| `RETRO_FLTK_DIR` | `deps/fltk` | the FLTK 1.4 source tree to build (also for a parent project that has one elsewhere) |
 | `RETRO_SYSTEM_FLTK` | OFF | use an installed FLTK 1.4 instead of `deps/fltk` |
 
 ## Installing
