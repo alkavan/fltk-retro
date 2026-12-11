@@ -44,6 +44,9 @@ int main(int argc, char **argv)
 bar and the desktop, across the full width; the window owns it. Make it a
 `Themed` widget that sizes itself in `apply_theme()` if its height follows the
 font: `Main_Window::refresh()` restyles and then lays the window out again.
+A toolbar does not have to be there: the same kind of group can live inside
+any group. The demo's toolbar (`demo/demo_app.cxx`) sits at the top of the
+gallery view, so only that pane gives up the height.
 
 `status_line()->message(text)` shows a message after the hints for a few
 seconds. A message has priority over the right-hand `info()` text: if it does

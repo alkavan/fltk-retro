@@ -32,7 +32,7 @@ public:
     void set_scheme(const std::string &id);
 
 private:
-    [[nodiscard]] FLTKRetro::View make_view(const std::string &kind) const;
+    [[nodiscard]] FLTKRetro::View make_view(const std::string &kind);
     void build_menu();
     void build_status();
     void themes_menu();

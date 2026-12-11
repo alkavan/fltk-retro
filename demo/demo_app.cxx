@@ -8,8 +8,11 @@
 
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
+#include <FL/Fl_Button.H>
+#include <FL/Fl_Group.H>
 #include <FL/Fl_Tree.H>
 
+#include <algorithm>
 #include <fstream>
 #include <sstream>
 
@@ -56,6 +59,100 @@ Fl_Tree *project_tree()
     t->close("include");
     return t;
 }
+
+// A row of command buttons. It is a Themed group, so style() calls
+// apply_theme(): the buttons are themed and laid out again on the current
+// grid, and the bar takes its height from the button height. It can sit in
+// any group; the demo puts it at the top of the gallery view.
+class Toolbar : public Fl_Group, public FLTKRetro::Themed {
+public:
+    explicit Toolbar(DemoApp *app) : Fl_Group(0, 0, 1, 1), app_(app)
+    {
+        box(FL_FLAT_BOX);
+        resizable(nullptr);   // the buttons keep their size when the bar is resized
+        add_button("Open", [](Fl_Widget *, void *d) { demo(d)->open_file(); });
+        add_button("Save", [](Fl_Widget *, void *d) { demo(d)->save_file(false); });
+        add_button("Font", [](Fl_Widget *, void *d) { demo(d)->font_dialog(); });
+        add_button("Theme", [](Fl_Widget *, void *d) { demo(d)->theme_editor(); });
+        add_button("Help", [](Fl_Widget *, void *d) { demo(d)->keys_help(); });
+        end();
+        Toolbar::apply_theme();
+    }
+
+    void apply_theme() override
+    {
+        color(FLTKRetro::fl(FLTKRetro::Role::MenuBg));
+        for (int i = 0; i < children(); ++i) {
+            FLTKRetro::style(child(i));
+        }
+        lay_out();
+        redraw();
+    }
+
+private:
+    void add_button(const char *label, Fl_Callback *cb) const
+    {
+        auto *b = new Fl_Button(0, 0, 1, 1, label);
+        b->callback(cb, app_);
+    }
+
+    // Buttons in a row from the left, with a gap around them; the height follows the font.
+    void lay_out()
+    {
+        const int gap = m::gap();
+        const int bh = m::button_h();
+        int bx = x() + gap;
+        for (int i = 0; i < children(); ++i) {
+            Fl_Widget *b = child(i);
+            const int bw = FLTKRetro::button_width(b->label());
+            b->resize(bx, y() + gap / 2, bw, bh);
+            bx += bw + gap;
+        }
+        size(w(), bh + gap);
+    }
+
+    DemoApp *app_;
+};
+
+// The gallery view: the toolbar above the scrolling gallery page. The pane
+// resizes this group; place() keeps the toolbar at the top and gives the
+// rest to the page, so only the gallery loses the toolbar's height.
+class Gallery_View : public Fl_Group, public FLTKRetro::Themed {
+public:
+    explicit Gallery_View(DemoApp *app) : Fl_Group(0, 0, Gallery::page_w(), 600)
+    {
+        bar_ = new Toolbar(app);
+        gallery_ = new Gallery(0, 0, Gallery::page_w(), 600);
+        end();
+        Gallery_View::apply_theme();
+    }
+
+    void apply_theme() override
+    {
+        bar_->apply_theme();
+        FLTKRetro::style(gallery_, FLTKRetro::Surface::Dialog);
+        place();
+        redraw();
+    }
+
+    void resize(const int nx, const int ny, const int nw, const int nh) override
+    {
+        Fl_Group::resize(nx, ny, nw, nh);
+        place();
+    }
+
+private:
+    void place() const
+    {
+        const int bh = bar_->h();
+        bar_->resize(x(), y(), w(), bh);
+        gallery_->resize(x(), y() + bh, w(), std::max(0, h() - bh));
+    }
+
+    Toolbar *bar_ = nullptr;
+    Gallery *gallery_ = nullptr;
+};
+
 } // namespace
 
 DemoApp::DemoApp(FLTKRetro::Application &app, const int w, const int h) : app_(app)
@@ -80,7 +177,7 @@ DemoApp::DemoApp(FLTKRetro::Application &app, const int w, const int h) : app_(a
     win_->callback([](Fl_Widget *, void *data) { demo(data)->exit_app(); }, this);
 }
 
-FLTKRetro::View DemoApp::make_view(const std::string &kind) const
+FLTKRetro::View DemoApp::make_view(const std::string &kind)
 {
     if (kind == "editor") {
         auto *e = new FLTKRetro::Code_Editor(0, 0, 10, 10, doc_);
@@ -89,7 +186,7 @@ FLTKRetro::View DemoApp::make_view(const std::string &kind) const
     if (kind == "gallery") {
         // The whole page width stays visible: only vertical scrolling.
         return {
-            new Gallery(0, 0, Gallery::page_w(), 600),
+            new Gallery_View(this),
             "Widget Gallery",
             FLTKRetro::Surface::Dialog,
             {.w = Gallery::page_w() + m::scrollbar(), .h = 0}
@@ -424,13 +521,13 @@ void DemoApp::layout_dialog()
 void DemoApp::keys_help()
 {
     std::vector<FLTKRetro::Key_Line> lines = {
-        {"", "Commands"},
-        {"F1", "This help"},
-        {"F2", "Save"},
-        {"F3", "Open"},
-        {"Ctrl+F", "Find"},
-        {"Alt+F9", "Compile"},
-        {"Alt+X", "Exit"},
+        {.key = "", .action = "Commands"},
+        {.key = "F1", .action = "This help"},
+        {.key = "F2", .action = "Save"},
+        {.key = "F3", .action = "Open"},
+        {.key = "Ctrl+F", .action = "Find"},
+        {.key = "Alt+F9", .action = "Compile"},
+        {.key = "Alt+X", .action = "Exit"},
     };
     const auto rest = FLTKRetro::standard_key_help(win_->window_keys());
     lines.insert(lines.end(), rest.begin(), rest.end());
