@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
 // Desktop pane cleanup: close_all(), Fl_Group::clear() (not virtual in FLTK
-// 1.4), destruction, and opening again afterwards; panes that are not closable.
+// 1.4), destruction, and opening again afterward; panes that are not closable.
 // shown_panes and shown_not_closable show the desktop in a main window and
 // close it by themselves.
 
@@ -258,12 +258,62 @@ RETRO_TEST(desktop, not_closable_kept_by_views)
     CHECK(desk.count() == 2 && desk.pane(1)->closable() && desk.pane(2)->closable());
 }
 
+RETRO_TEST(desktop, divider_cursor)
+{
+    // The desktop sets the resize cursor over a divider and the default one
+    // elsewhere, and only when that changes: a view sets its own cursor (the
+    // text cursor) on every move, which the desktop must not undo each time.
+    int live = 0;
+    Desktop desk(0, 0, 800, 600);
+    add_kinds(desk, &live);
+    REQUIRE(desk.open("editor") && desk.open("output"));
+    const Pane *left = desk.panes()[0];
+    const Pane *right = desk.panes()[1];
+    CHECK(desk.cursor() == FL_CURSOR_DEFAULT);
+
+    auto move = [&](const int x, const int y) {
+        Fl::e_x = x;
+        Fl::e_y = y;
+        desk.handle(FL_MOVE);
+        return desk.cursor();
+    };
+    const int y = desk.y() + desk.h() / 2;
+    CHECK(move(left->x() + left->w() / 2, y) == FL_CURSOR_DEFAULT);
+
+    // The divider is somewhere between the two panes.
+    Fl_Cursor over = FL_CURSOR_DEFAULT;
+    for (int x = left->x() + left->w() - 4; x <= right->x() + 4 && over == FL_CURSOR_DEFAULT; ++x) {
+        over = move(x, y);
+    }
+    CHECK(over == FL_CURSOR_WE);
+
+    // Back over a pane: the default cursor, once; moving on changes nothing.
+    CHECK(move(right->x() + right->w() / 2, y) == FL_CURSOR_DEFAULT);
+    CHECK(move(right->x() + right->w() / 2 + 1, y) == FL_CURSOR_DEFAULT);
+
+    // Stacked panes have a horizontal divider: the north-south cursor.
+    CHECK(desk.close_active());
+    Fl::do_widget_deletion();
+    REQUIRE(desk.open("output", FLTKRetro::Split_Dir::Rows));
+    const Pane *top = desk.panes()[0];
+    const Pane *bottom = desk.panes()[1];
+    const int x = desk.x() + desk.w() / 2;
+    over = FL_CURSOR_DEFAULT;
+    for (int yy = top->y() + top->h() - 4; yy <= bottom->y() + 4 && over == FL_CURSOR_DEFAULT; ++yy) {
+        over = move(x, yy);
+    }
+    CHECK(over == FL_CURSOR_NS);
+
+    desk.handle(FL_LEAVE);
+    CHECK(desk.cursor() == FL_CURSOR_DEFAULT);
+}
+
 RETRO_TEST(desktop, shown_panes)
 {
     // Open panes in a shown frame, then next, zoom, and close through the API.
     CHECK(FLTKRetro::init_theme("classic"));
     FLTKRetro::Main_Window win(800, 500, "Test");
-    FLTKRetro::Desktop *desk = win.desktop();
+    Desktop *desk = win.desktop();
     int live = 0;
     add_kinds(*desk, &live);
     REQUIRE(desk->open("editor"));

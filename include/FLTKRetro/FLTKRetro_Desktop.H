@@ -255,6 +255,15 @@ public:
     std::function<void(const std::string &)> on_message;
 
     /**
+     * The cursor the desktop last set on its window.
+     *
+     * A resize cursor while the pointer is over a divider, `FL_CURSOR_DEFAULT`
+     * otherwise (a view may set its own cursor over its content).
+     * @return The cursor.
+     */
+    [[nodiscard]] Fl_Cursor cursor() const { return cursor_; }
+
+    /**
      * Resize the desktop and relayout the panes.
      * @param[in] x,y,w,h New position and size in pixels.
      */
@@ -262,6 +271,10 @@ public:
 
     /**
      * Handle divider dragging and clicks that activate a pane.
+     *
+     * Over a divider the window cursor is the resize cursor; the desktop sets
+     * the cursor only when that changes, so the views keep their own cursor
+     * (such as the text cursor) while the pointer moves inside a pane.
      * @param[in] event An FLTK event.
      * @return Non-zero if the event was used.
      */
@@ -294,6 +307,7 @@ private:
     void activate_pane(int id);
     bool swap_step(int step);
     void relayout();
+    void set_cursor(Fl_Cursor c);              // only when it differs from cursor_
     void notify_changed() const;
     [[nodiscard]] const Split_Tree::Divider *divider_at(int x, int y) const;
 
@@ -305,6 +319,7 @@ private:
     int active_ = 0;
     bool zoomed_ = false;
     int dragging_ = -1;                  // index into dividers_ while dragging
+    Fl_Cursor cursor_ = FL_CURSOR_DEFAULT;   // the cursor this desktop last set on its window
     bool quiet_ = false;                 // set by Quiet / the destructor
 };
 

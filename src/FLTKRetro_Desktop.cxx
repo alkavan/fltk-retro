@@ -556,6 +556,17 @@ void Desktop::relayout()
     }
 }
 
+void Desktop::set_cursor(const Fl_Cursor c)
+{
+    if (c == cursor_) {
+        return;
+    }
+    cursor_ = c;
+    if (Fl_Window *win = window()) {
+        win->cursor(c);
+    }
+}
+
 void Desktop::notify_changed() const
 {
     if (on_change) {
@@ -587,19 +598,15 @@ int Desktop::handle(const int event)
     case FL_MOVE:
     case FL_ENTER: {
         const Split_Tree::Divider *d = divider_at(ex, ey);
-        if (Fl_Window *win = window()) {
-            win->cursor(!d ? FL_CURSOR_DEFAULT : d->dir == Split_Dir::Columns
-                ? FL_CURSOR_WE : FL_CURSOR_NS);
-        }
         if (d) {
+            set_cursor(d->dir == Split_Dir::Columns ? FL_CURSOR_WE : FL_CURSOR_NS);
             return 1;
         }
+        set_cursor(FL_CURSOR_DEFAULT);
         break;
     }
     case FL_LEAVE:
-        if (Fl_Window *win = window()) {
-            win->cursor(FL_CURSOR_DEFAULT);
-        }
+        set_cursor(FL_CURSOR_DEFAULT);
         break;
     case FL_PUSH:
         if (const Split_Tree::Divider *d = divider_at(ex, ey)) {
