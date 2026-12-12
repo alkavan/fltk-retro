@@ -59,7 +59,8 @@ ctest --test-dir build
 
 CMake options, install, and using a system FLTK are in
 [Building](doc/building.md). Running the tests is in
-[Testing](doc/testing.md). Changes between versions are in the
+[Testing](doc/testing.md). The change history is the git history: the
+commits and tags on GitHub.
 
 ## Using from another project
 

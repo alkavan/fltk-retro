@@ -47,7 +47,7 @@ In the monochrome scheme the check and radio rows are white with black text,
 like the light button face, so the red hotkeys stay readable.
 
 Dialogs, `Form`, and the ready-made `message` / `ask` / `input` /
-`choose_file` / `choose_font` helpers are in
+`choose_file` / `choose_folder` / `choose_font` helpers are in
 [Making an application](application.md).
 
 ## OpenGL text

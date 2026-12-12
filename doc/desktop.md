@@ -45,6 +45,9 @@ directly after Swap). Previous pane (Shift+F6), Swap with Previous
 omitted, so the footer stays in sync with the menu. Put the call where those
 hints should appear among the application's own.
 
+`window_status_hints(keys)` returns the same hints as strings
+(`"~F5~ Zoom"`, ...), for an application that builds its status line itself.
+
 `FLTKRetro::keys_help(lines)` shows a keyboard-help dialog with headings and
 aligned columns. `standard_key_help(keys)` builds the rows for the window
 keys in use (plus the menu, dialogs, editing, navigation, and Esc). An

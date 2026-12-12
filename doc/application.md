@@ -73,12 +73,38 @@ Ready-made: `FLTKRetro::message`, `FLTKRetro::ask`, `FLTKRetro::input`,
 `FLTKRetro::choose_file`, `FLTKRetro::choose_folder`, `FLTKRetro::choose_font`.
 
 `message()` and `ask()` wrap their text at about 44 columns. Pass `true` as
-the last argument to show the text as it is (a table of keys): the lines keep
-their breaks and spacing, and the dialog is as wide as the longest line.
+the last argument, `preformatted`, to show the text as it is (a table of
+keys): the lines keep their breaks and spacing, and the dialog is as wide as
+the longest line. `message_layout(text, buttons, preformatted)` returns that
+sizing as a `Message_Layout` (dialog width, text height, and whether the text
+wraps) without showing a dialog.
 
 `choose_file(title, pattern, path, true)` is a save dialog. It asks "Replace
 it?" before it accepts a file that exists; the default button is "No". An
-application that asks on its own passes `false` as the last argument.
+application that asks on its own passes `confirm_overwrite = false` as the
+last argument. `needs_overwrite_confirm(save, confirm_overwrite, exists)` is
+that decision: true only for a save, with confirmation on, of a file that
+exists.
+
+`choose_folder(title, path)` shows the file dialog listing folders only.
+`path` is the starting folder and, when *Select* is pressed, the chosen
+folder as an absolute path.
+
+`FLTKRetro::Log_View` is the message log; `clear_log()` removes every line
+and its style buffer, and resets the scroll position to the top.
+`ellipsize(text, width)` shortens text with `...` so it fits a width in
+pixels, keeping whole UTF-8 characters.
+
+## Changed in 1.1
+
+- Swap with the next pane is F7, and Swap with the previous pane is
+  Shift+F7. Ctrl+F6 is no longer the swap key. An application that wants
+  the old key passes its own `Window_Keys` to `add_window_menu()`:
+  `win.add_window_menu("&Window", {.swap = FL_CTRL + FL_F + 6});`
+- A save dialog asks before it accepts a file that exists. An application
+  that asks on its own, or wants the old behavior, passes
+  `confirm_overwrite = false`:
+  `FLTKRetro::choose_file("Save", "*.cpp", path, true, false);`
 
 ## retro_demo
 
