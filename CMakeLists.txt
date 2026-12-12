@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: BSD-2-Clause
 
 cmake_minimum_required(VERSION 3.16)
-project(FLTKRetro VERSION 1.0.0 LANGUAGES C CXX)
+project(FLTKRetro VERSION 1.0.1 LANGUAGES C CXX)
 
 # When this file is add_subdirectory'd, CMAKE_SOURCE_DIR is the consumer.
 if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
