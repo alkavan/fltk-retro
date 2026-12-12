@@ -227,6 +227,37 @@ RETRO_TEST(button, toggle_focus_off)
 }
 
 
+RETRO_TEST(button, draw_after_window_hidden)
+{
+    // Fl_Window::current() keeps naming the last window drawn, also after it
+    // is hidden or destroyed. A widget drawn offscreen later must not look
+    // inside that window: its pressed face is filled as before.
+    CHECK(init_theme("classic"));
+    const int bw = 80, bh = m::button_h();
+
+    Fl_Window win(bw, bh);
+    win.begin();
+    auto *button = new Fl_Button(0, 0, bw, bh, "X");
+    win.end();
+    style(&win);
+    button->value(1);
+    const auto before = render_widget(button);
+
+    Fl_Window other(bw, bh);
+    other.begin();
+    auto *twin = new Fl_Button(0, 0, bw, bh, "X");
+    other.end();
+    style(&other);
+    other.color(FL_RED);
+    twin->color(FL_RED);
+    retro_test::show_and_pump(other);
+    other.make_current();
+    other.hide();
+
+    CHECK(render_widget(button) == before);
+}
+
+
 RETRO_TEST(button, shown_toggle)
 {
     // A shown window with a push button and a toggle button: callbacks and

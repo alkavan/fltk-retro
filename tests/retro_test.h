@@ -66,6 +66,11 @@ void cancel_modal_soon(double seconds = 0.05);
 // A new empty directory "<prefix>-XXXXXX" in the system temporary directory.
 std::string make_temp_dir(const std::string &prefix);
 
+// Removes @p dir and what is in it when the program ends, not before. Use it
+// for a font file that was added to the process: fontconfig keeps the entry,
+// and a missing file would break every later lookup of its family.
+void remove_at_exit(const std::string &dir);
+
 struct Registrar {
     Registrar(const char *suite, const char *name, const char *file, const int line, const Fn fn)
     {

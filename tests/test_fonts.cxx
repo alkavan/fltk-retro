@@ -193,7 +193,7 @@ RETRO_TEST(fonts, add_font)
     CHECK(FLTKRetro::set_font("vga8x16"));
 
     unsetenv("RETRO_FONT_DIR");
-    std::filesystem::remove_all(dir);
+    retro_test::remove_at_exit(dir);   // fontconfig keeps the face
 }
 
 RETRO_TEST(fonts, other_face)
@@ -312,7 +312,7 @@ RETRO_TEST(fonts, add_font_file)
     CHECK(render_label(mine, 16) == render_label(vga, 16));
     CHECK(render_label(other, 16) != render_label(vga, 16));
 #endif
-    std::filesystem::remove_all(dir);
+    retro_test::remove_at_exit(dir);   // fontconfig keeps the faces
 }
 
 RETRO_TEST(fonts, interface_styles)

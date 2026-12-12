@@ -89,9 +89,46 @@ Fl_Widget *widget_with_box(const Fl_Group *g, const int x, const int y, const in
     return hit;
 }
 
+// True when @p w is @p g or lies below it. Only pointers are compared.
+bool is_or_contains(const Fl_Group *g, const Fl_Widget *w)
+{
+    if (g == w) {
+        return true;
+    }
+    for (int i = 0; i < g->children(); ++i) {
+        const Fl_Widget *c = g->child(i);
+        if (c == w) {
+            return true;
+        }
+        if (const Fl_Group *cg = c->as_group()) {
+            if (is_or_contains(cg, w)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// The window being drawn, or null. FLTK never resets Fl_Window::current()
+// when its window is destroyed, so the pointer may dangle: it is used only
+// while that window is still one of the shown windows (or below one).
+const Fl_Window *drawing_window()
+{
+    const Fl_Window *cur = Fl_Window::current();
+    if (!cur) {
+        return nullptr;
+    }
+    for (const Fl_Window *top = Fl::first_window(); top; top = Fl::next_window(top)) {
+        if (is_or_contains(top, cur)) {
+            return cur;
+        }
+    }
+    return nullptr;
+}
+
 Fl_Color behind_box(const int x, const int y, const int w, const int h)
 {
-    if (const Fl_Window *win = Fl_Window::current()) {
+    if (const Fl_Window *win = drawing_window()) {
         if (const Fl_Widget *self = widget_with_box(win, x, y, w, h)) {
             return button_behind(self);
         }
@@ -130,7 +167,7 @@ bool button_face_down(const Fl_Widget *w)
 
 const Fl_Widget *widget_for_box(const int x, const int y, const int w, const int h)
 {
-    if (const Fl_Window *win = Fl_Window::current()) {
+    if (const Fl_Window *win = drawing_window()) {
         if (const Fl_Widget *self = widget_with_box(win, x, y, w, h)) {
             return self;
         }

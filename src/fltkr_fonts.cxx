@@ -33,6 +33,11 @@
 #if !defined(_WIN32) && defined(RETRO_HAVE_FONTCONFIG)
 #include <fontconfig/fontconfig.h>
 #endif
+#if !defined(_WIN32) && defined(RETRO_HAVE_FONTCONFIG) && defined(FLTK_USE_CAIRO) && FLTK_USE_CAIRO
+#include <pango/pangocairo.h>
+#include <pango/pangofc-fontmap.h>
+#define RETRO_HAVE_PANGO 1
+#endif
 
 namespace FLTKRetro {
 
@@ -143,7 +148,14 @@ bool register_file(const std::string &path, const std::string &family = "")
             return false;
         }
     }
-    return FcConfigAppFontAddFile(config, reinterpret_cast<const FcChar8 *>(path.c_str())) == FcTrue;
+    if (FcConfigAppFontAddFile(config, reinterpret_cast<const FcChar8 *>(path.c_str())) != FcTrue) {
+        return false;
+    }
+#if defined(RETRO_HAVE_PANGO)
+    // FLTK draws with Pango there, which lists the fonts once: have it read the configuration again.
+    pango_fc_font_map_config_changed(PANGO_FC_FONT_MAP(pango_cairo_font_map_get_default()));
+#endif
+    return true;
 #else
     (void)path;
     (void)family;

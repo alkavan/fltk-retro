@@ -194,6 +194,29 @@ std::string make_temp_dir(const std::string &prefix)
     return tmpl;
 }
 
+namespace {
+
+struct Exit_Dirs {
+    std::vector<std::string> dirs;
+
+    ~Exit_Dirs()
+    {
+        for (const std::string &d : dirs) {
+            std::error_code ec;
+            std::filesystem::remove_all(d, ec);
+        }
+    }
+};
+
+Exit_Dirs g_exit_dirs;
+
+} // namespace
+
+void remove_at_exit(const std::string &dir)
+{
+    g_exit_dirs.dirs.push_back(dir);
+}
+
 void fail(const char *file, int line, const char *kind, const char *expr)
 {
     ++g_failures;
