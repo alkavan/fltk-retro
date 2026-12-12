@@ -122,7 +122,7 @@ public:
      *
      * The window takes ownership. The bar keeps the height it has; if that
      * depends on the font (button rows do), make it a @ref Themed widget that
-     * resizes itself in @ref Themed::apply_theme: @ref refresh restyles the
+     * resizes itself in @ref Themed::apply_theme. @ref refresh restyles the
      * window and then lays it out again. Call once.
      * @param[in] bar The toolbar; a null pointer is ignored.
      */
