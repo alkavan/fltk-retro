@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Igal Alkon
 // SPDX-License-Identifier: BSD-2-Clause
 
-// List_View items, dimmed state, selection, and take_over. No display
-// needed: the list is created and queried, never shown.
+// List_View items, dimmed state, selection, and take_over. The list is
+// created and queried, not shown.
 
 #include "retro_test.h"
 

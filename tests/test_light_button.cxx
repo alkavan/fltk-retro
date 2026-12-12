@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
 // The light-button lamp stays a square on the face, including when the face
-// has moved onto its shadow. style() selects FLTK's lamp path. No display
-// needed: the geometry is pure, and the widget is styled, never shown.
+// has moved onto its shadow. style() selects FLTK's lamp path. The geometry
+// is pure, and the widget is styled, not shown.
 
 #include "retro_test.h"
 

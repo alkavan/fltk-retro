@@ -4,8 +4,8 @@
 // font_dirs() looks in $RETRO_FONT_DIR, then next to the program, then in
 // share/<vendor>/fonts for the application's vendor. add_font() registers a
 // face from one of those directories; a widget can use any face with
-// load_font(). The tests only look the faces up and measure or draw them
-// offscreen, nothing is shown.
+// load_font(). Most tests only look the faces up and measure or draw them
+// offscreen; choose_font_cancel shows the font dialog and closes it by itself.
 
 #include "retro_test.h"
 

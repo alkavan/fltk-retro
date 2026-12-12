@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
 // Plain menu shortcuts are off while typing (the default). Ctrl, Alt, Meta,
-// and function keys still run. No display needed: this tests the policy.
+// and function keys still run. This tests the policy; no widget is shown.
 
 #include "retro_test.h"
 

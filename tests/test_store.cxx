@@ -3,7 +3,7 @@
 
 // Application data store: named key-value groups in store.prefs under
 // Settings::data_path(), plus read/write helpers for data files. Independent
-// of the framework settings file. (No display needed.)
+// of the framework settings file.
 
 #include "retro_test.h"
 

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
 // Memo_View owns its buffer, copies text and caret through take_over, and
-// restyles with the current font. No display needed.
+// restyles with the current font. The view is not shown.
 
 #include "retro_test.h"
 

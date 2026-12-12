@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
 // Default_Button: Enter / keypad Enter fire the callback; hidden or inactive
-// it does not. style() gives it the default-button colors. No display needed:
-// the widgets are made, never shown.
+// it does not. style() gives it the default-button colors. The widgets are
+// made, not shown.
 
 #include "retro_test.h"
 

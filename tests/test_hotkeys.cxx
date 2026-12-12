@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
 // Form hotkeys are opt-in: after style(), form widgets take Alt+letter only
-// with form_hotkeys(true); menus always keep theirs. (No display needed: the
-// widgets are made and styled, never shown.)
+// with form_hotkeys(true); menus always keep theirs. The widgets are made
+// and styled, not shown.
 
 #include "retro_test.h"
 

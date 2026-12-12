@@ -3,7 +3,7 @@
 
 // FLTKRetro::Settings in a temporary folder: values come back as saved, bad
 // values are left out, the command line wins, and the user's file is where
-// FLTK's XDG rule puts it. (No display needed.)
+// FLTK's XDG rule puts it.
 
 #include "retro_test.h"
 

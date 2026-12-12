@@ -4,7 +4,7 @@
 // Theme files: the built-in schemes survive a write and read, comments and
 // color spellings, problems with their line numbers, the base theme for
 // missing roles, the first-run copy into the themes folder (never over an
-// edited file) and finding the themes. No display needed.
+// edited file) and finding the themes.
 
 #include "retro_test.h"
 

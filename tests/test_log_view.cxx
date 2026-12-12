@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
 // Log_View keeps a style for every character of its text; clear() empties both,
-// and the view can be used again. No display needed.
+// and the view can be used again. The view is not shown.
 
 #include "retro_test.h"
 
