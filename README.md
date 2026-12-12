@@ -67,7 +67,7 @@ CMake options, install, and using a system FLTK are in
 [Installing](doc/building.md#installing) for which prefix to use):
 
 ```cmake
-find_package(FLTKRetro 1.0 REQUIRED)
+find_package(FLTKRetro 1.1 REQUIRED)
 add_executable(myapp ...)
 target_link_libraries(myapp PRIVATE FLTKRetro::FLTKRetro)
 retro_install(myapp VENDOR Acme)   # bin/myapp and share/Acme/fonts
