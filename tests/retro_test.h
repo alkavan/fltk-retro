@@ -35,6 +35,8 @@
 #include <type_traits>
 #include <utility>
 
+class Fl_Window;
+
 namespace retro_test {
 
 struct Failure {};   // REQUIRE stops the current test by throwing this
@@ -50,6 +52,16 @@ struct Test {
 };
 
 void register_test(Test t);
+
+// Show @p win, process pending events, and wait briefly so it is mapped and drawn.
+void show_and_pump(Fl_Window &win);
+
+// Process pending events and wait briefly.
+void pump();
+
+// Schedule a cancel of the modal dialog that is open (or opens shortly):
+// the dialog ends with result -1, as if Esc or its close box were used.
+void cancel_modal_soon(double seconds = 0.05);
 
 // A new empty directory "<prefix>-XXXXXX" in the system temporary directory.
 std::string make_temp_dir(const std::string &prefix);

@@ -3,6 +3,7 @@
 
 #include "retro_test.h"
 
+#include <FLTKRetro/FLTKRetro_Dialog.H>
 #include <FLTKRetro/fltkr_metrics.H>
 #include <FLTKRetro/fltkr_theme.H>
 
@@ -24,6 +25,43 @@
 #include <vector>
 
 namespace retro_test {
+
+void pump()
+{
+    Fl::check();
+    Fl::wait(0.05);
+}
+
+void show_and_pump(Fl_Window &win)
+{
+    win.show();
+    pump();
+}
+
+namespace {
+
+void cancel_modal_cb(void *data)
+{
+    Fl_Window *m = Fl::modal();
+    if (!m) {
+        Fl::repeat_timeout(0.05, cancel_modal_cb, data);
+        return;
+    }
+    if (auto *d = dynamic_cast<FLTKRetro::Dialog *>(m)) {
+        d->done(-1);
+    }
+    else {
+        m->hide();
+    }
+}
+
+} // namespace
+
+void cancel_modal_soon(const double seconds)
+{
+    Fl::add_timeout(seconds, cancel_modal_cb);
+}
+
 namespace {
 
 std::vector<Test> g_tests;

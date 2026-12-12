@@ -248,3 +248,50 @@ RETRO_TEST(main_window, toolbar)
     CHECK_EQ(win.desktop()->y(), bar + 40);
     CHECK_EQ(win.desktop()->y() + win.desktop()->h(), 500 - bar);
 }
+
+RETRO_TEST(main_window, shown_layout)
+{
+    // Show the frame, check that the bars and the desktop stack without gaps,
+    // resize it, then hide it.
+    CHECK(FLTKRetro::init_theme("classic"));
+    FLTKRetro::Main_Window win(640, 400, "Test");
+    win.desktop()->add_kind("editor", "Editor", [](const std::string &) { return make("A"); });
+    win.add_window_menu();
+    REQUIRE(win.desktop()->open("editor"));
+
+    retro_test::show_and_pump(win);
+    CHECK(win.shown());
+    CHECK(win.menu_bar()->visible());
+    CHECK(win.desktop()->visible());
+    CHECK(win.status_line()->visible());
+
+    const auto stacked = [&win] {
+        const Fl_Widget *menu = win.menu_bar();
+        const Fl_Widget *desk = win.desktop();
+        const Fl_Widget *status = win.status_line();
+        CHECK_EQ(menu->y(), 0);
+        CHECK_EQ(menu->w(), win.w());
+        CHECK_EQ(desk->y(), menu->y() + menu->h());
+        CHECK_EQ(desk->w(), win.w());
+        CHECK_EQ(desk->y() + desk->h(), status->y());
+        CHECK_EQ(status->y() + status->h(), win.h());
+        CHECK_EQ(status->w(), win.w());
+    };
+    stacked();
+    const FLTKRetro::Pane *pane = win.desktop()->active_pane();
+    REQUIRE(pane != nullptr);
+    CHECK(pane->visible());
+    CHECK(pane->w() > 0 && pane->h() > 0);
+    CHECK(pane->x() >= 0 && pane->x() + pane->w() <= win.desktop()->w());
+
+    win.resize(win.x(), win.y(), 900, 600);
+    retro_test::pump();
+    CHECK_EQ(win.w(), 900);
+    CHECK_EQ(win.h(), 600);
+    stacked();
+    CHECK(pane->w() > 0 && pane->h() > 0);
+
+    win.hide();
+    retro_test::pump();
+    CHECK(!win.shown());
+}

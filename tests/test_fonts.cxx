@@ -10,6 +10,7 @@
 #include "retro_test.h"
 
 #include <FLTKRetro/FLTKRetro_Application.H>
+#include <FLTKRetro/FLTKRetro_Dialog.H>
 #include <FLTKRetro/FLTKRetro_Form.H>
 #include <FLTKRetro/fltkr_fonts.H>
 
@@ -61,7 +62,13 @@ RETRO_TEST(fonts, vendor_dir)
     const std::string config = retro_test::make_temp_dir("FLTKRetro-fonts");
     setenv("XDG_CONFIG_HOME", config.c_str(), 1);
     {
-        FLTKRetro::Application app({"tool", "Tool", "1.0", "test", "Acme"});
+        FLTKRetro::Application app({
+            .name = "tool",
+            .title = "Tool",
+            .version = "1.0",
+            .about = "test",
+            .vendor = "Acme"
+        });
         CHECK(has_suffix(font_dirs(), "/share/Acme/fonts"));
         CHECK(!has_suffix(font_dirs(), "/share/fltk-retro/fonts"));
     }
@@ -328,4 +335,28 @@ RETRO_TEST(fonts, interface_styles)
     Fl_Image_Surface surface(200, 100);
     surface.draw(&view);
     CHECK(view.size() > 0);
+}
+
+RETRO_TEST(fonts, choose_font_cancel)
+{
+    // The font dialog is modal; a timer cancels it, and the choice is unchanged.
+    const std::string dir = retro_test::make_temp_dir("FLTKRetro-font-shown");
+    setenv("XDG_CONFIG_HOME", dir.c_str(), 1);
+    {
+        FLTKRetro::Application app({.name = "tool", .title = "Tool", .version = "1.0", .about = "test"});
+        char name[] = "tool";
+        char *argv[] = {name, nullptr};
+        REQUIRE_EQ(app.start(1, argv), -1);
+
+        std::string id = FLTKRetro::font_face().id;
+        int size = FLTKRetro::font_size();
+        const std::string id0 = id;
+        const int size0 = size;
+        retro_test::cancel_modal_soon();
+        CHECK(!FLTKRetro::choose_font(id, size));
+        CHECK_EQ(id, id0);
+        CHECK_EQ(size, size0);
+        CHECK(Fl::modal() == nullptr);
+    }
+    std::filesystem::remove_all(dir);
 }

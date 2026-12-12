@@ -3,7 +3,8 @@
 
 // message() wraps its text at about 44 columns; with preformatted = true it
 // keeps the lines and the dialog is as wide as the longest one.
-// message_layout() is that sizing, so the test never shows a dialog.
+// message_layout() is that sizing, without a dialog. shown_cancel shows
+// message() and ask() and closes them from a timer.
 
 #include "retro_test.h"
 
@@ -55,6 +56,28 @@ RETRO_TEST(message, preformatted)
         const auto small = FLTKRetro::message_layout("a\nb", {"&OK"}, true);
         CHECK(small.width >= 10 * m::cell_w() + margins);
         CHECK_EQ(small.text_height, 2 * fl_height());
+    }
+    std::filesystem::remove_all(dir);
+}
+
+RETRO_TEST(message, shown_cancel)
+{
+    // message() and ask() are modal; a timer closes them, as Esc would.
+    const std::string dir = retro_test::make_temp_dir("FLTKRetro-message-shown");
+    setenv("XDG_CONFIG_HOME", dir.c_str(), 1);
+    {
+        FLTKRetro::Application app({.name = "tool", .title = "Tool", .version = "1.0", .about = "test"});
+        char name[] = "tool";
+        char *argv[] = {name, nullptr};
+        REQUIRE_EQ(app.start(1, argv), -1);
+
+        retro_test::cancel_modal_soon();
+        FLTKRetro::message("Message", "Shown and closed by the test.");
+        CHECK(Fl::modal() == nullptr);
+
+        retro_test::cancel_modal_soon();
+        CHECK_EQ(FLTKRetro::ask("Ask", "Continue?"), -1);
+        CHECK(Fl::modal() == nullptr);
     }
     std::filesystem::remove_all(dir);
 }

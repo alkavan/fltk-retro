@@ -6,7 +6,8 @@
 // style() picks the box that draws that face for every push-button kind.
 // A light button keeps a raised face (the lamp shows its state). The focus
 // ring of a toggle that is off matches a push button, including while the
-// mouse is still down. Widgets are styled and drawn offscreen, never shown.
+// mouse is still down. Most cases style and draw the widgets offscreen;
+// shown_toggle shows them in a window and hides it by itself.
 
 #include "retro_test.h"
 
@@ -223,6 +224,45 @@ RETRO_TEST(button, toggle_focus_off)
 
     Fl::pushed(nullptr);
     Fl::focus(nullptr);
+}
+
+
+RETRO_TEST(button, shown_toggle)
+{
+    // A shown window with a push button and a toggle button: callbacks and
+    // the toggle state, then the window is hidden.
+    CHECK(init_theme("classic"));
+    int pushes = 0;
+    Fl_Window win(200, m::button_h());
+    auto *push = new Fl_Button(0, 0, 100, m::button_h(), "Push");
+    auto *toggle = new Fl_Toggle_Button(100, 0, 100, m::button_h(), "Toggle");
+    win.end();
+    push->callback([](Fl_Widget *, void *d) { ++*static_cast<int *>(d); }, &pushes);
+    style(&win);
+
+    retro_test::show_and_pump(win);
+    CHECK(win.shown());
+    CHECK(push->visible() && toggle->visible());
+    CHECK_EQ(push->w() + toggle->w(), win.w());
+
+    push->do_callback();
+    CHECK_EQ(pushes, 1);
+
+    CHECK_EQ(toggle->value(), 0);
+    toggle->value(1);
+    retro_test::pump();
+    CHECK_EQ(toggle->value(), 1);
+    toggle->value(0);
+    retro_test::pump();
+    CHECK_EQ(toggle->value(), 0);
+
+    win.resize(win.x(), win.y(), 300, win.h());
+    retro_test::pump();
+    CHECK_EQ(win.w(), 300);
+
+    win.hide();
+    retro_test::pump();
+    CHECK(!win.shown());
 }
 
 } // namespace

@@ -2,12 +2,14 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
 // Desktop pane cleanup: close_all(), Fl_Group::clear() (not virtual in FLTK
-// 1.4), destruction, and opening again afterwards. No display needed: the
-// widgets are made, never shown.
+// 1.4), destruction, and opening again afterwards. shown_panes shows the desktop
+// in a main window and closes it by itself.
 
 #include "retro_test.h"
 
 #include <FLTKRetro/FLTKRetro_Desktop.H>
+#include <FLTKRetro/FLTKRetro_Main_Window.H>
+#include <FLTKRetro/fltkr_theme.H>
 
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
@@ -133,6 +135,50 @@ RETRO_TEST(desktop, destruction)
         CHECK(live == 0 && desk.count() == 0);
     }
     CHECK(live == 0);
+}
+
+RETRO_TEST(desktop, shown_panes)
+{
+    // Open panes in a shown frame, then next, zoom, and close through the API.
+    CHECK(FLTKRetro::init_theme("classic"));
+    FLTKRetro::Main_Window win(800, 500, "Test");
+    FLTKRetro::Desktop *desk = win.desktop();
+    int live = 0;
+    add_kinds(*desk, &live);
+    REQUIRE(desk->open("editor"));
+    REQUIRE(desk->open("output"));
+    retro_test::show_and_pump(win);
+    CHECK(win.shown());
+    REQUIRE_EQ(desk->count(), 2);
+    const std::vector<FLTKRetro::Pane *> panes = desk->panes();
+    CHECK(panes[0]->visible() && panes[1]->visible());
+    CHECK(panes[0]->x() + panes[0]->w() <= panes[1]->x());   // side by side, no overlap
+    CHECK(desk->active_pane() == panes[1]);
+
+    desk->next();
+    retro_test::pump();
+    CHECK(desk->active_pane() == panes[0]);
+
+    desk->zoom();
+    retro_test::pump();
+    CHECK(desk->zoomed());
+    CHECK_EQ(panes[0]->w(), desk->w());
+    CHECK_EQ(panes[0]->h(), desk->h());
+    desk->zoom();
+    retro_test::pump();
+    CHECK(!desk->zoomed());
+    CHECK(panes[0]->w() < desk->w());
+
+    CHECK(desk->close_active());
+    retro_test::pump();
+    Fl::do_widget_deletion();
+    CHECK_EQ(desk->count(), 1);
+    CHECK_EQ(live, 1);
+    CHECK_EQ(desk->panes()[0]->w(), desk->w());   // the remaining pane takes the space
+
+    win.hide();
+    retro_test::pump();
+    CHECK(!win.shown());
 }
 
 } // namespace
