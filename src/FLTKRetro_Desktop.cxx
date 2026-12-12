@@ -234,6 +234,11 @@ bool Desktop::close_active()
         return false;
     }
 
+    if (!p->closable()) {
+        refuse("This window cannot be closed");
+        return false;
+    }
+
     const int id = active_;
     const int next_id = tree_.count() > 1 ? tree_.next(id, -1) : 0;
     tree_.close(id);
@@ -337,6 +342,7 @@ bool Desktop::change_kind(const std::string &kind)
         return false;
     }
 
+    p->closable(old->closable());
     destroy(old);
     relayout();
     activate_pane(id);
@@ -354,6 +360,7 @@ void Desktop::rebuild()
             panes_[id] = old;
             continue;
         }
+        pane(id)->closable(old->closable());
         if (auto *t = dynamic_cast<Themed *>(pane(id)->content())) {
             t->take_over(old->content());
         }
@@ -416,6 +423,37 @@ void Desktop::on_remove(const int index)
 
 void Desktop::close_all()
 {
+    std::vector<Pane *> doomed;
+    for (auto *p : panes_ | std::views::values) {
+        if (p->closable()) {
+            doomed.push_back(p);
+        }
+    }
+
+    if (doomed.size() == panes_.size()) {
+        clear_panes();
+        return;
+    }
+
+    // Some panes stay: close the others, then settle on a survivor.
+    {
+        const Quiet quiet(this);
+        for (Pane *p : doomed) {
+            tree_.close(p->number());
+            panes_.erase(p->number());
+            destroy(p);
+        }
+        if (!pane(active_)) {
+            active_ = tree_.panes().front();
+        }
+        dragging_ = -1;
+        relayout();
+    }
+    activate_pane(active_);
+}
+
+void Desktop::clear_panes()
+{
     const Quiet quiet(this);
     std::vector<Pane *> panes;
     for (auto *p : panes_ | std::views::values) {
@@ -462,7 +500,7 @@ bool Desktop::layout(const std::string &spec, std::string *error)
         return false;
     }
 
-    close_all();
+    clear_panes();
     std::vector<int> ids;
     for (const std::string &kind : wanted) {
         const Pane *p = create(kind);
@@ -475,7 +513,7 @@ bool Desktop::layout(const std::string &spec, std::string *error)
             if (error) {
                 *error = "could not create a view";
             }
-            close_all();
+            clear_panes();
             return false;
         }
     }

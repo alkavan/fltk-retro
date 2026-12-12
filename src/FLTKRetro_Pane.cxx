@@ -140,6 +140,15 @@ void Pane::selected(const bool a)
     redraw();
 }
 
+void Pane::closable(const bool c)
+{
+    if (c == closable_) {
+        return;
+    }
+    closable_ = c;
+    redraw();
+}
+
 void Pane::zoomed(const bool z)
 {
     zoomed_ = z;
@@ -160,7 +169,7 @@ int Pane::handle(const int event)
 {
     if (event == FL_PUSH && Fl::event_button() == FL_LEFT_MOUSE && selected_) {
         const int ex = Fl::event_x(), ey = Fl::event_y();
-        if (on_close && close_box().contains(ex, ey)) {
+        if (on_close && closable_ && close_box().contains(ex, ey)) {
             on_close(this);   // may delete this pane: return at once
             return 1;
         }
@@ -223,15 +232,21 @@ void Pane::draw()
             // "[■]" and "[↑]": brackets in the frame color, the symbol in the icon color.
             const Fl_Color icon = fl(icon_role(surface_));
             const int base = top + (fl_height() + 1) / 2 - fl_descent();
-            for (const Rect &r : {close_box(), zoom_box()}) {
+            auto bracket = [&](const Rect &r) {
                 fl_color(bg);
                 fl_rectf(r.x - 2, top - m::row_h() / 2 + 1, r.w + 4, m::row_h() - 2);
                 fl_color(frame);
                 fl_draw("[", r.x, base);
                 fl_draw("]", r.x + 2 * m::cell_w(), base);
+            };
+            if (closable_) {
+                bracket(close_box());
             }
+            bracket(zoom_box());
             fl_color(icon);
-            fl_draw("\xE2\x96\xA0", close_box().x + m::cell_w(), base);   // ■
+            if (closable_) {
+                fl_draw("\xE2\x96\xA0", close_box().x + m::cell_w(), base);   // ■
+            }
             fl_draw(zoomed_ ? "\xE2\x86\x95" : "\xE2\x86\x91",            // ↕ or ↑
                     zoom_box().x + m::cell_w(), base);
         }

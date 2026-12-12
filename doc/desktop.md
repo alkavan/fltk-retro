@@ -78,3 +78,20 @@ other; `r` is the first side's share (default 0.5). `Desktop::layout()` returns
 the current layout and `Desktop::layout(spec)` builds one (the demo's
 `--layout`, or Options > Layout). `Desktop::close_all()` closes every pane
 (Window > Close All). `Desktop::close_active()` closes the selected pane.
+
+**Panes that cannot be closed.** A pane the user must keep, such as the main
+editor or canvas, is marked with `Pane::closable(false)` (the default is true):
+
+```cpp
+desk.open("canvas")->closable(false);
+```
+
+Such a pane has no `[■]` box on its frame. Alt+F3, Window > Close, the Close
+hint, and `Desktop::close_active()` leave it open, return false, and report
+"This window cannot be closed" through `Desktop::on_message` (the status
+line). `Desktop::close_all()` closes the other panes and leaves it, without a
+message. Zoom, swap, split, rotate, and next work as usual, and a split of the
+pane is closable. The flag stays with the pane when its view is changed
+(Window > Change View) or rebuilt; `Desktop::layout(spec)` replaces every pane,
+so set the flag again afterwards. The Close menu item and the Close hint are
+not dimmed: the framework does not track the active pane for them.

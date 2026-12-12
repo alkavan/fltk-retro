@@ -6,7 +6,8 @@
  * A Turbo Vision window frame around one view.
  *
  * A double-line border when active (single when not), the title centered on
- * the top line, the close box `"[■]"` on the left, the window number and zoom
+ * the top line, the close box `"[■]"` on the left (not on a pane that is not
+ * closable), the window number and zoom
  * box `"[↑]"` on the right, and an optional footer on the bottom line (an
  * editor shows `"12:5"` there).
  */
@@ -113,6 +114,23 @@ public:
     void zoomed(bool z);
 
     /**
+     * Set whether the user can close this pane (default true).
+     *
+     * A pane that cannot be closed has no close box on its frame, and
+     * @ref Desktop::close_active and @ref Desktop::close_all leave it open.
+     * The flag stays with the pane when it is swapped, moved by a split, or
+     * given a new view (@ref Desktop::change_kind, @ref Desktop::rebuild).
+     * @param[in] c false to keep the pane open.
+     */
+    void closable(bool c);
+
+    /**
+     * Whether the user can close this pane.
+     * @return true unless @ref closable was set to false.
+     */
+    [[nodiscard]] bool closable() const { return closable_; }
+
+    /**
      * The surface this pane was created with.
      * @return The color surface.
      */
@@ -125,7 +143,7 @@ public:
      */
     std::string kind;
 
-    /** Called when the close box is clicked; may delete this pane. */
+    /** Called when the close box is clicked (never for a pane that is not @ref closable); may delete this pane. */
     std::function<void(Pane *)> on_close;
 
     /** Called when the zoom box is clicked. */
@@ -165,6 +183,7 @@ private:
     int number_ = 0;
     bool selected_ = false;
     bool zoomed_ = false;
+    bool closable_ = true;
     Surface surface_;
     Fl_Widget *content_ = nullptr;
     Size content_min_;

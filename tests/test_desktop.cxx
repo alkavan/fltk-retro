@@ -2,17 +2,20 @@
 // SPDX-License-Identifier: BSD-2-Clause
 
 // Desktop pane cleanup: close_all(), Fl_Group::clear() (not virtual in FLTK
-// 1.4), destruction, and opening again afterwards. shown_panes shows the desktop
-// in a main window and closes it by itself.
+// 1.4), destruction, and opening again afterwards; panes that are not closable.
+// shown_panes and shown_not_closable show the desktop in a main window and
+// close it by themselves.
 
 #include "retro_test.h"
 
 #include <FLTKRetro/FLTKRetro_Desktop.H>
 #include <FLTKRetro/FLTKRetro_Main_Window.H>
+#include <FLTKRetro/fltkr_metrics.H>
 #include <FLTKRetro/fltkr_theme.H>
 
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
+#include <FL/Fl_Window.H>
 
 using FLTKRetro::Desktop;
 using FLTKRetro::Pane;
@@ -23,7 +26,7 @@ namespace {
 // Counts how many probe widgets are still alive (pane content).
 struct Probe : Fl_Box {
     int *live;
-    Probe(int *n) : Fl_Box(0, 0, 10, 10), live(n) { ++*live; }
+    explicit Probe(int *n) : Fl_Box(0, 0, 10, 10), live(n) { ++*live; }
     ~Probe() override { --*live; }
 };
 
@@ -137,6 +140,124 @@ RETRO_TEST(desktop, destruction)
     CHECK(live == 0);
 }
 
+RETRO_TEST(desktop, not_closable)
+{
+    int live = 0;
+    Desktop desk(0, 0, 800, 600);
+    add_kinds(desk, &live);
+    std::vector<std::string> messages;
+    desk.on_message = [&](const std::string &m) { messages.push_back(m); };
+
+    Pane *center = desk.open("editor");
+    REQUIRE(center);
+    CHECK(center->closable());   // closable unless the application says otherwise
+    center->closable(false);
+    CHECK(!center->closable());
+
+    // Closing the only pane does nothing.
+    CHECK(!desk.close_active());
+    CHECK(desk.count() == 1 && desk.active_pane() == center && live == 1);
+    CHECK(messages.size() == 1 && !messages[0].empty());
+
+    // The close box calls on_close; it ends up in close_active() too.
+    center->on_close(center);
+    CHECK(desk.count() == 1 && messages.size() == 2);
+
+    // Split, next, swap, zoom, and rotate work on it. A split is closable.
+    const Pane *side = desk.split(FLTKRetro::Split_Dir::Columns);
+    REQUIRE(side);
+    CHECK(side->closable() && desk.active_pane() == side);
+    CHECK(desk.count() == 2);
+    desk.next();
+    CHECK(desk.active_pane() == center);
+    CHECK(!desk.close_active() && desk.count() == 2);
+    CHECK(desk.swap_next());
+    CHECK(desk.panes()[1] == center && desk.active_pane() == center);
+    CHECK(!center->closable());   // the flag stays with the pane
+    CHECK(desk.rotate());
+    desk.zoom();
+    CHECK(desk.zoomed());
+    CHECK(!desk.close_active() && desk.zoomed() && desk.count() == 2);
+    desk.zoom();
+
+    // The other pane closes as usual; the center pane takes the space.
+    desk.next();
+    CHECK(desk.active_pane() == side);
+    CHECK(desk.close_active());
+    Fl::do_widget_deletion();
+    CHECK(desk.count() == 1 && desk.active_pane() == center && live == 1);
+    CHECK(messages.size() == 4);   // the four refusals above, none for this close
+}
+
+RETRO_TEST(desktop, not_closable_close_all)
+{
+    int live = 0;
+    Desktop desk(0, 0, 800, 600);
+    add_kinds(desk, &live);
+    std::vector<std::string> messages;
+    desk.on_message = [&](const std::string &m) { messages.push_back(m); };
+
+    REQUIRE(desk.open("editor") && desk.open("output") && desk.open("editor"));
+    Pane *keep = desk.pane(2);
+    keep->closable(false);
+    desk.zoom();
+    desk.activate_number(1);
+
+    int changes = 0;
+    desk.on_change = [&] { ++changes; };
+    desk.close_all();
+    Fl::do_widget_deletion();
+
+    // Only the pane that cannot be closed is left, and it is active.
+    CHECK(desk.count() == 1 && live == 1 && desk.children() == 1);
+    CHECK(desk.pane(2) == keep && desk.active_pane() == keep && keep->selected());
+    CHECK(desk.layout() == "output");
+    CHECK(changes >= 1);
+    CHECK(messages.empty());
+
+    // Opening again splits the pane that stayed; it can then be closed.
+    const Pane *extra = desk.open("editor");
+    REQUIRE(extra);
+    CHECK(desk.count() == 2 && desk.active_pane() == extra);
+    CHECK(desk.close_active());
+    Fl::do_widget_deletion();
+    CHECK(desk.count() == 1 && desk.active_pane() == keep);
+
+    // Everything closable: close_all() empties the desktop as before.
+    keep->closable(true);
+    desk.close_all();
+    Fl::do_widget_deletion();
+    CHECK(desk.count() == 0 && live == 0 && desk.active_pane() == nullptr);
+}
+
+RETRO_TEST(desktop, not_closable_kept_by_views)
+{
+    int live = 0;
+    Desktop desk(0, 0, 800, 600);
+    add_kinds(desk, &live);
+    REQUIRE(desk.open("editor") && desk.open("output"));
+    desk.pane(1)->closable(false);
+
+    // A new view in the pane (Window > Change View) and a rebuild (after a
+    // font change) keep the flag.
+    desk.activate_number(1);
+    CHECK(desk.change_kind("output"));
+    Fl::do_widget_deletion();
+    REQUIRE(desk.pane(1));
+    CHECK(desk.pane(1)->kind == "output" && !desk.pane(1)->closable());
+    CHECK(desk.pane(2)->closable());
+
+    desk.rebuild();
+    Fl::do_widget_deletion();
+    CHECK(!desk.pane(1)->closable() && desk.pane(2)->closable());
+    CHECK(live == 2);
+
+    // A new layout replaces every pane, closable or not; the new ones are closable.
+    CHECK(desk.layout("cols(editor, output)"));
+    Fl::do_widget_deletion();
+    CHECK(desk.count() == 2 && desk.pane(1)->closable() && desk.pane(2)->closable());
+}
+
 RETRO_TEST(desktop, shown_panes)
 {
     // Open panes in a shown frame, then next, zoom, and close through the API.
@@ -175,6 +296,73 @@ RETRO_TEST(desktop, shown_panes)
     CHECK_EQ(desk->count(), 1);
     CHECK_EQ(live, 1);
     CHECK_EQ(desk->panes()[0]->w(), desk->w());   // the remaining pane takes the space
+
+    win.hide();
+    retro_test::pump();
+    CHECK(!win.shown());
+}
+
+RETRO_TEST(desktop, shown_not_closable)
+{
+    // Alt+F3, close_active(), and a click on the close box leave a pane that is
+    // not closable open; the same click closes one that is.
+    CHECK(FLTKRetro::init_theme("classic"));
+    FLTKRetro::Main_Window win(800, 500, "Test");
+    Desktop *desk = win.desktop();
+    int live = 0;
+    add_kinds(*desk, &live);
+    win.add_window_menu("&Window", {});
+    REQUIRE(desk->open("editor"));
+    Pane *center = desk->open("output");
+    REQUIRE(center);
+    center->closable(false);
+    retro_test::show_and_pump(win);
+    CHECK(win.shown());
+    REQUIRE_EQ(desk->count(), 2);
+    CHECK(desk->active_pane() == center);
+
+    std::string message;
+    desk->on_message = [&](const std::string &m) { message = m; };
+
+    // Alt+F3 goes through the Window menu's shortcut.
+    Fl::e_keysym = FL_F + 3;
+    Fl::e_state = FL_ALT;
+    Fl::e_text = const_cast<char *>("");
+    Fl::e_length = 0;
+    Fl::handle(FL_SHORTCUT, &win);
+    retro_test::pump();
+    Fl::do_widget_deletion();
+    CHECK_EQ(desk->count(), 2);
+    CHECK(desk->active_pane() == center && center->visible());
+    CHECK(!message.empty());
+
+    CHECK(!desk->close_active());
+    retro_test::pump();
+    CHECK_EQ(desk->count(), 2);
+
+    // A click on the close box is ignored. Pane::handle() needs the event position.
+    namespace m = FLTKRetro::metrics;
+    auto click_close_box = [&](Pane *p) {
+        Fl::e_x = p->x() + 3 * m::cell_w();
+        Fl::e_y = p->y() + m::content_y() / 2;
+        Fl::e_keysym = FL_Button + FL_LEFT_MOUSE;
+        return p->handle(FL_PUSH);
+    };
+    click_close_box(center);
+    retro_test::pump();
+    Fl::do_widget_deletion();
+    CHECK_EQ(desk->count(), 2);
+
+    // The pane that can be closed does close from its box (so the position is right).
+    desk->next();
+    Pane *other = desk->active_pane();
+    REQUIRE(other && other != center);
+    click_close_box(other);
+    retro_test::pump();
+    Fl::do_widget_deletion();
+    CHECK_EQ(desk->count(), 1);
+    CHECK(desk->active_pane() == center);
+    CHECK_EQ(live, 1);
 
     win.hide();
     retro_test::pump();

@@ -115,12 +115,16 @@ public:
 
     /**
      * Close the active pane; its sibling takes the space.
+     *
+     * Refused (and @ref on_message says why) if the pane is not
+     * @ref Pane::closable.
      * @return true if a pane was closed.
      */
     bool close_active();
 
     /**
-     * Close every pane (Window > Close All).
+     * Close every pane (Window > Close All), except those that are not
+     * @ref Pane::closable; they stay where they are, without a message.
      *
      * Not named `clear()`: @c Fl_Group::clear() is not virtual in FLTK 1.4,
      * so it cannot be overridden. A call to the base @c clear() still updates
@@ -224,8 +228,9 @@ public:
      * Replace the panes with those described by @p spec.
      *
      * On a parse error the desktop is left unchanged and @p error says why.
-     * After a successful parse the existing panes are closed first; if a
-     * view then cannot be created, the desktop is left empty.
+     * After a successful parse every existing pane is closed first, closable
+     * or not (the new panes are closable); if a view then cannot be created,
+     * the desktop is left empty.
      * @param[in] spec Layout text using registered kind names.
      * @param[out] error Optional reason when the result is false.
      * @return true if the new layout was applied.
@@ -285,6 +290,7 @@ private:
     [[nodiscard]] bool fits(const Split_Tree &t) const;                 // every pane's minimum fits the desktop
     void refuse(const std::string &why) const;
     void destroy(Pane *p);
+    void clear_panes();                  // every pane, closable or not
     void activate_pane(int id);
     bool swap_step(int step);
     void relayout();
