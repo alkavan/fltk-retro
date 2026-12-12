@@ -544,13 +544,42 @@ bool set_scheme(const std::string &id)
     return true;
 }
 
+namespace {
+
+// FLTK's own defaults (FL_BACKGROUND_COLOR, tooltips, fl_message) follow the
+// scheme, so dialogs we did not build (file chooser, fl_choice) fit in.
+void apply_globals()
+{
+    auto set = [](const Fl_Color slot, const Role r) {
+        const unsigned v = rgb(role(r));
+        Fl::set_color(slot, static_cast<uchar>(v >> 16), static_cast<uchar>(v >> 8),
+                      static_cast<uchar>(v));
+    };
+    const unsigned bg = rgb(role(Role::DialogBg));
+    Fl::background(static_cast<uchar>(bg >> 16), static_cast<uchar>(bg >> 8), static_cast<uchar>(bg));
+    set(FL_FOREGROUND_COLOR, Role::DialogText);
+    set(FL_BACKGROUND2_COLOR, Role::InputBg);
+    set(FL_SELECTION_COLOR, Role::ListSelBg);
+    set(FL_INACTIVE_COLOR, Role::Disabled);
+    Fl_Tooltip::color(fl(Role::TooltipBg));
+    Fl_Tooltip::textcolor(fl(Role::TooltipText));
+    Fl_Tooltip::margin_width(6);
+    Fl_Tooltip::margin_height(3);
+    fl_message_icon()->box(FL_FLAT_BOX);
+    fl_message_icon()->color(fl(Role::InputBg));
+    fl_message_icon()->labelcolor(fl(Role::Hotkey));
+    fl_message_icon()->labelfont(font());
+}
+
+} // namespace
+
 void use_scheme(const Scheme &s)
 {
     g_scheme = s;
     for (int i = 0; i < PALETTE_SIZE; ++i) {
         set_rgb(color_at(i), s.palette[i]);
     }
-    detail::apply_globals();
+    apply_globals();
 }
 
 unsigned base_rgb(const Scheme &s, const Color c)
@@ -594,32 +623,4 @@ bool init_theme(const char *scheme_id, const char *font_id, const int size, std:
     return ok;
 }
 
-namespace detail {
-
-// FLTK's own defaults (FL_BACKGROUND_COLOR, tooltips, fl_message) follow the
-// scheme, so dialogs we did not build (file chooser, fl_choice) fit in.
-void apply_globals()
-{
-    auto set = [](const Fl_Color slot, const Role r) {
-        const unsigned v = rgb(role(r));
-        Fl::set_color(slot, static_cast<uchar>(v >> 16), static_cast<uchar>(v >> 8),
-                      static_cast<uchar>(v));
-    };
-    const unsigned bg = rgb(role(Role::DialogBg));
-    Fl::background(static_cast<uchar>(bg >> 16), static_cast<uchar>(bg >> 8), static_cast<uchar>(bg));
-    set(FL_FOREGROUND_COLOR, Role::DialogText);
-    set(FL_BACKGROUND2_COLOR, Role::InputBg);
-    set(FL_SELECTION_COLOR, Role::ListSelBg);
-    set(FL_INACTIVE_COLOR, Role::Disabled);
-    Fl_Tooltip::color(fl(Role::TooltipBg));
-    Fl_Tooltip::textcolor(fl(Role::TooltipText));
-    Fl_Tooltip::margin_width(6);
-    Fl_Tooltip::margin_height(3);
-    fl_message_icon()->box(FL_FLAT_BOX);
-    fl_message_icon()->color(fl(Role::InputBg));
-    fl_message_icon()->labelcolor(fl(Role::Hotkey));
-    fl_message_icon()->labelfont(font());
-}
-
-} // namespace detail
 } // namespace FLTKRetro

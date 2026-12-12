@@ -1,8 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Igal Alkon
 // SPDX-License-Identifier: BSD-2-Clause
 
-// Shared between fltkr_theme.cxx, fltkr_boxtype.cxx and fltkr_style.cxx;
-// not part of the API.
+/**
+ * @file common.h
+ * Private declarations shared between modules, in namespace detail. Not
+ * installed, not part of the API.
+ */
 #pragma once
 
 #include <string>
@@ -23,7 +26,6 @@ void set_check_items(const Fl_Menu_ *menu, const std::vector<Check_Item> &items)
 
 void register_boxtypes();    // fltkr_boxtype.cxx
 void register_labeltypes();  // fltkr_boxtype.cxx
-void apply_globals();        // fltkr_theme.cxx: FLTK default colors from the scheme
 
 // App_Info::vendor, set by Application. font_dirs() uses it for share/<vendor>/.
 void set_asset_vendor(const std::string &vendor);
