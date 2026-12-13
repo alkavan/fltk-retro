@@ -29,10 +29,10 @@
  *
  * @par Themes
  * @ref FLTKRetro::Application::start writes the built-in schemes to @ref FLTKRetro::Application::themes_dir
- * the first time (`classic`, `turbo`, `mono`, `synthwave84`, and
- * `phosphor-night` `.theme` files; an existing file is never touched) and
+ * the first time (`classic`, `turbo`, `mono`, `synthwave84`,
+ * `phosphor-night`, and `pink-kitty` `.theme` files; an existing file is never touched) and
  * loads every `*.theme` there (@ref fltkr_theme_file.H); `--scheme` takes
- * any of them. `--reset-themes` rewrites the five default files.
+ * any of them. `--reset-themes` rewrites the six default files.
  */
 
 #pragma once

@@ -24,7 +24,7 @@ current one (`standard_rgb()` the table's).
 
 Widgets never name a palette color directly. They ask for a **role**
 (`FLTKRetro::Role::MenuHotkey`, `Role::WinBg`, `Role::EditorComment`, ...), and
-the current **scheme** maps every role to one of the 16 colors. Five schemes
+the current **scheme** maps every role to one of the 16 colors. Six schemes
 come with the framework:
 
 | id | name | look |
@@ -34,6 +34,7 @@ come with the framework:
 | `mono` | Monochrome (black and white) | black, two grays and white, as on a monochrome adapter, with red hotkeys |
 | `synthwave84` | SynthWave '84 (neon) | a dark neon IDE: indigo editor, plum side bars, pink and cyan accents, yellow hotkeys ([below](#synthwave-84)) |
 | `phosphor-night` | Phosphor Night (green) | a near-black terminal look: green highlights, cyan-teal frames, yellow hotkeys ([below](#phosphor-night)) |
+| `pink-kitty` | Pink Kitty (light pink) | a light look: white editor, light pink panels, pink accents, black text ([below](#pink-kitty)) |
 
 Every hotkey has a role of its own (`Hotkey`, `MenuHotkey`, `ButtonHotkey`,
 `StatusHotkey`), and the tests check that in every scheme it differs from the
@@ -45,7 +46,7 @@ window it sits on, with text readable on it. The tests check that pair too,
 and that `CodeBg` differs from `ToolBg` (at least 1.35:1).
 
 The tests also check the contrast of text on its background (WCAG AA, 4.5:1)
-in every built-in scheme. `synthwave84` and `phosphor-night` pass for every
+in every built-in scheme. `synthwave84`, `phosphor-night` and `pink-kitty` pass for every
 pair. `classic`, `turbo` and `mono` keep a short list of CGA pairs below
 4.5:1 on purpose (Borland red-on-gray hotkeys, yellow-on-green button
 hotkeys, the two grays of mono, and a few TV selections); those exceptions
@@ -53,7 +54,7 @@ are named in the test with the reason, and are not skipped silently.
 
 `FLTKRetro::set_scheme("turbo")` followed by `FLTKRetro::restyle_all()` switches every
 open window at runtime (Options > Themes in the demo, or `--scheme turbo`).
-The five are built in, and they are also written out as theme files the
+The six are built in, and they are also written out as theme files the
 user can change, next to themes of their own (see [Theme files](#theme-files)).
 
 ### SynthWave '84
@@ -102,6 +103,33 @@ not in that list.
 | `Brown` | `#F0A04B` | preprocessor | `Yellow` | `#F2D45C` | warnings, hotkeys |
 | `LightGray` | `#868991` | comments, disabled | `White` | `#E1E4EC` | text |
 
+### Pink Kitty
+
+`pink-kitty` is a light theme in pink, white and black. It remaps 14 of the 16
+palette colors (black and white stay) to light pink surfaces and pink accents.
+The editor and message windows, inputs and lists are white; the desktop,
+menus, status line, tool windows and dialogs are a very light pink, so the
+toolbar over the widget gallery matches the pane it sits in. Text is black.
+Selections, button faces and the inline code badge are a soft pink with black
+text; active frames, scroll knobs, lamps and the progress bar are a strong
+pink; hotkeys, keywords and errors are a deep pink that keeps 4.5:1 on the
+soft pink buttons and selections. An inactive window frame, and with it the
+line numbers of the editor, is the deep pink, so it stays visible on white.
+Comments and disabled text are a muted mauve, numbers and notes a deep
+purple, and the preprocessor and warnings a brown. Every checked
+text-on-background pair meets WCAG AA 4.5:1.
+
+| Color | RGB | used for | Color | RGB | used for |
+|---|---|---|---|---|---|
+| `Black` | `#000000` | text | `DarkGray` | `#8A6B78` | comments, disabled text, button shadows |
+| `Blue` | `#6A1B9A` | numbers, notes | `LightBlue` | `#B03A78` | (free) |
+| `Green` | `#C75B8A` | (free) | `LightGreen` | `#EFB3CB` | (free) |
+| `Cyan` | `#E48FB0` | (free) | `LightCyan` | `#FDEDF3` | desktop, menus, status line, tool windows, dialogs |
+| `Red` | `#880E4F` | hotkeys, keywords, errors, inactive frames | `LightRed` | `#F7A8C4` | pressed buttons, tooltips |
+| `Magenta` | `#D6336C` | active frames, dialog frames, strings, knobs, progress, lamps | `LightMagenta` | `#F8BBD0` | selections, button faces, desktop dots |
+| `Brown` | `#8A4B08` | preprocessor, warnings | `Yellow` | `#FBD3E0` | (free) |
+| `LightGray` | `#F6D3E1` | scroll track, progress background | `White` | `#FFFFFF` | editor, message log, inputs, lists |
+
 Panes come in the three Turbo Vision window kinds (`FLTKRetro::Surface`):
 **Window** (blue: editors, output), **Tool** (cyan: trees, lists) and
 **Dialog** (gray: forms).
@@ -137,15 +165,15 @@ tool_text   = 15
   `light gray`, `light_gray`) or its index `0`..`15`.
 - `name` is shown in menus (the id when missing), `description` in the theme
   editor, and `base` (`classic`, `turbo`, `mono`, `synthwave84` or
-  `phosphor-night`; classic when missing) gives every role and palette color
+  `phosphor-night`, `pink-kitty`; classic when missing) gives every role and palette color
   the file leaves out.
 - Problems do not stop a theme from loading: an unknown role is ignored, a bad
   color keeps the base color, and both are reported with their line numbers
   (`retro-demo: .../oops.theme: line 2: 'Pink' is not a palette color`).
 - The first run writes `classic.theme`, `turbo.theme`, `mono.theme`,
-  `synthwave84.theme` and `phosphor-night.theme` with every role, grouped and
+  `synthwave84.theme`, `phosphor-night.theme` and `pink-kitty.theme` with every role, grouped and
   commented; a file that exists is never overwritten (one that was removed
-  comes back). `--reset-themes` rewrites those five,
+  comes back). `--reset-themes` rewrites those six,
   keeping a changed one as `{id}.theme.bak`; themes of one's own are not
   touched, and neither `--reset-settings` nor `--no-settings` touches them.
 - The built-in schemes stay compiled in: they are used when the folder
@@ -175,8 +203,9 @@ palette.LightGray = #B8B8B8
 - Only the colors that are not the standard ones are written (and any the
   theme changes from its base), so `classic.theme`, `turbo.theme` and
   `mono.theme` have no palette lines, and `synthwave84.theme` and
-  `phosphor-night.theme` have all 16. A theme with `base = synthwave84` or
-  `base = phosphor-night` starts from that palette.
+  `phosphor-night.theme` have all 16, and `pink-kitty.theme` has the 14 that
+  are not black or white. A theme with `base = synthwave84`,
+  `base = phosphor-night` or `base = pink-kitty` starts from that palette.
 - The palette goes with the theme: applying one sets its colors
   (`Fl::set_color` on the 16 slots), and switching to a theme without
   overrides (classic, say, after synthwave84) brings the standard colors
@@ -204,6 +233,6 @@ back (the standard one, or synthwave84's). Every change shows at once in all
 windows.
 **Save** writes the file, **Save as...** makes a new theme from the name given
 (`Night Shift` becomes `night-shift.theme`), **Revert** goes back to the file,
-**Delete** removes a theme of one's own, and for the five default themes
+**Delete** removes a theme of one's own, and for the six default themes
 **Reset** gives the built-in colors back. Unsaved changes are offered for
 saving; the theme picked last is the current one when the dialog closes.

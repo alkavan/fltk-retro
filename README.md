@@ -6,7 +6,7 @@ palette, color schemes, themed FLTK widgets, and an IDE-like desktop of panes
 that can be split, dragged, zoomed and closed at runtime.
 
 `retro_demo` is an IDE built with it: a project tree, a C++ editor with
-syntax highlighting, a widget gallery, a message log, dialogs, five color
+syntax highlighting, a widget gallery, a message log, dialogs, six color
 schemes and the IBM VGA fonts.
 
 The framework uses only FLTK. It does not draw text-mode characters: everything
@@ -15,7 +15,7 @@ text-mode originals.
 
 ## Features
 
-- A 16-color palette, color roles, five built-in schemes, theme files, and a
+- A 16-color palette, color roles, six built-in schemes, theme files, and a
   theme editor ([Themes](doc/themes.md))
 - IBM VGA fonts on a character-cell metrics grid ([Fonts](doc/fonts.md))
 - Themed standard FLTK widgets, dialogs, and forms ([Widgets](doc/widgets.md))
@@ -43,6 +43,7 @@ but are untested.
   <tr>
     <td align="center" width="33%"><img src="doc/theme-synthwave-84.png" width="100%" alt="Synthwave '84"><br>Synthwave '84</td>
     <td align="center" width="33%"><img src="doc/theme-phosphor-night.png" width="100%" alt="Phosphor Night"><br>Phosphor Night</td>
+    <td align="center" width="33%"><img src="doc/theme-pink-kitty.png" width="100%" alt="Pink Kitty"><br>Pink Kitty</td>
   </tr>
 </table>
 

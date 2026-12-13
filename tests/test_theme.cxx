@@ -31,11 +31,12 @@ RETRO_TEST(theme, roles)
     CHECK(std::string(FLTKRetro::role_name(Role::MenuHotkey)) == "MenuHotkey");
     CHECK(std::string(FLTKRetro::role_name(Role::MsgNote)) == "MsgNote");
 
-    // Five schemes, unique ids, all complete.
-    CHECK(FLTKRetro::schemes().size() == 5);
+    // Six schemes, unique ids, all complete.
+    CHECK(FLTKRetro::schemes().size() == 6);
     CHECK(FLTKRetro::find_scheme("mono") != nullptr && FLTKRetro::schemes()[3]->id == "synthwave84");
     CHECK(FLTKRetro::schemes()[4]->id == "phosphor-night");
-    CHECK(FLTKRetro::builtin_ids() == "classic, turbo, mono, synthwave84 or phosphor-night");
+    CHECK(FLTKRetro::schemes()[5]->id == "pink-kitty");
+    CHECK(FLTKRetro::builtin_ids() == "classic, turbo, mono, synthwave84, phosphor-night or pink-kitty");
     std::set<std::string> ids;
     for (const FLTKRetro::Scheme *s : FLTKRetro::schemes()) {
         CHECK(!s->id.empty() && !s->name.empty() && !s->description.empty() && s->base == s->id);
@@ -96,8 +97,8 @@ RETRO_TEST(theme, schemes)
     FLTKRetro::Scheme classic = *FLTKRetro::builtin_scheme("classic");
     classic.name = "Classic, edited";
     FLTKRetro::set_schemes({mine, classic});
-    CHECK(FLTKRetro::schemes().size() == 6);
-    CHECK(FLTKRetro::schemes()[0]->name == "Classic, edited" && FLTKRetro::schemes()[5]->id == "mine");
+    CHECK(FLTKRetro::schemes().size() == 7);
+    CHECK(FLTKRetro::schemes()[0]->name == "Classic, edited" && FLTKRetro::schemes()[6]->id == "mine");
     CHECK(FLTKRetro::find_scheme("turbo") == FLTKRetro::builtin_scheme("turbo"));
     CHECK(FLTKRetro::set_scheme("mine") && FLTKRetro::scheme().name == "A theme of mine");
     // A theme's palette is applied with it, and the standard one comes back
@@ -154,7 +155,7 @@ RETRO_TEST(theme, schemes)
     FLTKRetro::set_schemes({mine, classic});
     CHECK(FLTKRetro::set_scheme("mine"));
     FLTKRetro::set_schemes({});
-    CHECK(FLTKRetro::schemes().size() == 5 && FLTKRetro::scheme().id == "mine");   // the current one is a copy
+    CHECK(FLTKRetro::schemes().size() == 6 && FLTKRetro::scheme().id == "mine");   // the current one is a copy
 }
 
 RETRO_TEST(theme, contrast)
@@ -315,4 +316,53 @@ RETRO_TEST(theme, classic)
         }
         CHECK(differ > 5);
     }
+}
+
+RETRO_TEST(theme, pink_kitty)
+{
+    using FLTKRetro::Color;
+    using FLTKRetro::Role;
+
+    // Pink Kitty: a light theme. White editor and message windows, very light
+    // pink desktop, menus, tool windows and dialogs, black text, soft pink
+    // selections and buttons, strong pink active frames, deep pink hotkeys.
+    const FLTKRetro::Scheme *p = FLTKRetro::find_scheme("pink-kitty");
+    CHECK(p != nullptr);
+    if (!p) {
+        return;
+    }
+    CHECK(p->name == "Pink Kitty (light pink)" && p->base == "pink-kitty");
+    CHECK(FLTKRetro::schemes().back()->id == "pink-kitty");
+    auto is = [p](Role r, Color c) { return p->roles[static_cast<int>(r)] == c; };
+    CHECK(is(Role::Desktop, Color::LightCyan) && is(Role::DesktopDots, Color::LightMagenta));
+    CHECK(is(Role::WinBg, Color::White) && is(Role::WinText, Color::Black));
+    CHECK(is(Role::WinFrame, Color::Red) && is(Role::WinFrameActive, Color::Magenta));
+    CHECK(is(Role::ToolBg, Color::LightCyan) && is(Role::ToolText, Color::Black));
+    CHECK(is(Role::DialogBg, Color::LightCyan) && is(Role::DialogText, Color::Black));
+    CHECK(is(Role::DialogFrame, Color::Magenta) && is(Role::DialogTitle, Color::Black));
+    CHECK(is(Role::MenuBg, Color::LightCyan) && is(Role::MenuText, Color::Black));
+    CHECK(is(Role::MenuSelBg, Color::LightMagenta) && is(Role::MenuSelText, Color::Black));
+    CHECK(is(Role::MenuHotkey, Color::Red) && is(Role::Hotkey, Color::Red) && is(Role::ButtonHotkey, Color::Red));
+    CHECK(is(Role::ButtonFace, Color::LightMagenta) && is(Role::ButtonText, Color::Black));
+    CHECK(is(Role::InputBg, Color::White) && is(Role::InputText, Color::Black));
+    CHECK(is(Role::EditorText, Color::Black) && is(Role::EditorKeyword, Color::Red));
+    CHECK(is(Role::EditorString, Color::Magenta) && is(Role::EditorComment, Color::DarkGray));
+    CHECK(is(Role::EditorSelBg, Color::LightMagenta));
+    CHECK(is(Role::LampOn, Color::Magenta) && is(Role::ProgressBar, Color::Magenta));
+
+    // The palette: black and white text, light pink surfaces, pink accents,
+    // a deep pink, a muted mauve, and a purple and a brown for the editor.
+    auto rgb_of = [p](Color c) { return p->palette[FLTKRetro::index(c)]; };
+    CHECK(rgb_of(Color::Black) == 0x000000 && rgb_of(Color::White) == 0xFFFFFF);
+    CHECK(rgb_of(Color::LightCyan) == 0xFDEDF3 && rgb_of(Color::LightGray) == 0xF6D3E1);
+    CHECK(rgb_of(Color::LightMagenta) == 0xF8BBD0 && rgb_of(Color::LightRed) == 0xF7A8C4);
+    CHECK(rgb_of(Color::Magenta) == 0xD6336C && rgb_of(Color::Red) == 0x880E4F);
+    CHECK(rgb_of(Color::DarkGray) == 0x8A6B78);
+    CHECK(rgb_of(Color::Blue) == 0x6A1B9A && rgb_of(Color::Brown) == 0x8A4B08);
+
+    // Light surfaces: every background of a window, menu or dialog is light.
+    CHECK(FLTKRetro::set_scheme("pink-kitty"));
+    CHECK(FLTKRetro::rgb(Color::LightCyan) == 0xFDEDF3 && FLTKRetro::rgb(Color::Red) == 0x880E4F);
+    CHECK(FLTKRetro::set_scheme("classic"));
+    CHECK(FLTKRetro::rgb(Color::Red) == 0xAA0000 && FLTKRetro::rgb(Color::LightCyan) == 0x55FFFF);
 }

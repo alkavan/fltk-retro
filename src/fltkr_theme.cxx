@@ -308,6 +308,62 @@ const Scheme PHOSPHOR_NIGHT = with_palette(make_scheme("phosphor-night", "Phosph
     0xE1E4EC,   // White:        body text
 });
 
+// Pink Kitty: a light theme in pink, white and black. White editor and
+// message windows, very light pink desktop, menus, tool windows and dialogs,
+// black text, and pink accents: frames, selections, buttons, lamps and the
+// progress bar. Deep pink hotkeys.
+const Scheme PINK_KITTY = with_palette(make_scheme("pink-kitty", "Pink Kitty (light pink)",
+                                                  "White windows, light pink panels, pink accents, black text", {
+    {R::Desktop, C::LightCyan}, {R::DesktopDots, C::LightMagenta},
+    {R::MenuBg, C::LightCyan}, {R::MenuText, C::Black}, {R::MenuHotkey, C::Red},
+    {R::MenuSelBg, C::LightMagenta}, {R::MenuSelText, C::Black}, {R::MenuDisabled, C::DarkGray},
+    {R::StatusBg, C::LightCyan}, {R::StatusText, C::Black}, {R::StatusHotkey, C::Red},
+    {R::WinBg, C::White}, {R::WinText, C::Black}, {R::WinFrame, C::Red},
+    {R::WinFrameActive, C::Magenta}, {R::WinTitle, C::Black}, {R::WinIcon, C::Red},
+    {R::WinSelBg, C::LightMagenta}, {R::WinSelText, C::Black},
+    {R::ToolBg, C::LightCyan}, {R::ToolText, C::Black}, {R::ToolFrame, C::Red},
+    {R::ToolFrameActive, C::Magenta}, {R::ToolTitle, C::Black}, {R::ToolIcon, C::Red},
+    {R::ToolSelBg, C::LightMagenta}, {R::ToolSelText, C::Black},
+    {R::DialogBg, C::LightCyan}, {R::DialogText, C::Black}, {R::DialogFrame, C::Magenta},
+    {R::DialogTitle, C::Black}, {R::DialogIcon, C::Red},
+    {R::Hotkey, C::Red},
+    {R::ButtonFace, C::LightMagenta}, {R::ButtonDown, C::LightRed}, {R::ButtonText, C::Black},
+    {R::ButtonHotkey, C::Red}, {R::ButtonDefaultFace, C::LightMagenta}, {R::ButtonDefaultText, C::Red},
+    {R::ButtonDisabledText, C::DarkGray}, {R::ButtonShadow, C::DarkGray}, {R::LampOn, C::Magenta},
+    {R::InputBg, C::White}, {R::InputText, C::Black}, {R::InputSelBg, C::LightMagenta},
+    {R::InputSelText, C::Black},
+    {R::ListBg, C::White}, {R::ListText, C::Black}, {R::ListSelBg, C::LightMagenta},
+    {R::ListSelText, C::Black},
+    {R::ClusterBg, C::White}, {R::ClusterText, C::Black}, {R::ClusterMark, C::Red},
+    {R::ScrollTrack, C::LightGray}, {R::ScrollKnob, C::Magenta},
+    {R::ProgressBg, C::LightGray}, {R::ProgressBar, C::Magenta},
+    {R::TooltipBg, C::LightRed}, {R::TooltipText, C::Black},
+    {R::Disabled, C::DarkGray},
+    {R::EditorText, C::Black}, {R::EditorKeyword, C::Red}, {R::EditorComment, C::DarkGray},
+    {R::EditorString, C::Magenta}, {R::EditorNumber, C::Blue},
+    {R::EditorPreproc, C::Brown}, {R::EditorSelBg, C::LightMagenta},
+    {R::MsgText, C::Black}, {R::MsgError, C::Red}, {R::MsgWarning, C::Brown},
+    {R::MsgNote, C::Blue},
+    {R::CodeBg, C::LightMagenta}, {R::CodeText, C::Black},
+}), {
+    0x000000,   // Black:        text
+    0x6A1B9A,   // Blue:         deep purple (numbers, notes)
+    0xC75B8A,   // Green:        rose (unused)
+    0xE48FB0,   // Cyan:         pink (unused)
+    0x880E4F,   // Red:          deep pink (hotkeys, keywords, errors)
+    0xD6336C,   // Magenta:      strong pink (active frames, knobs, progress, lamps)
+    0x8A4B08,   // Brown:        brown (preprocessor, warnings)
+    0xF6D3E1,   // LightGray:    light pink (scroll track, progress background)
+    0x8A6B78,   // DarkGray:     muted mauve (comments, disabled text, shadows)
+    0xB03A78,   // LightBlue:    raspberry (unused)
+    0xEFB3CB,   // LightGreen:   pale rose (unused)
+    0xFDEDF3,   // LightCyan:    very light pink (desktop, menus, tools, dialogs)
+    0xF7A8C4,   // LightRed:     medium pink (pressed buttons, tooltips)
+    0xF8BBD0,   // LightMagenta: soft pink (selections, button faces)
+    0xFBD3E0,   // Yellow:       pale pink (unused)
+    0xFFFFFF,   // White:        editor, inputs, lists
+});
+
 Scheme g_scheme = CLASSIC;                       // the current one
 std::vector<std::unique_ptr<Scheme>> g_themes;   // from set_schemes()
 std::vector<const Scheme *> g_list;              // schemes(): built-ins and themes
@@ -423,7 +479,7 @@ bool role_from_key(const std::string &key, Role *out)
 
 const std::vector<const Scheme *> &builtin_schemes()
 {
-    static const std::vector all = {&CLASSIC, &TURBO, &MONO, &SYNTHWAVE84, &PHOSPHOR_NIGHT};
+    static const std::vector all = {&CLASSIC, &TURBO, &MONO, &SYNTHWAVE84, &PHOSPHOR_NIGHT, &PINK_KITTY};
     return all;
 }
 

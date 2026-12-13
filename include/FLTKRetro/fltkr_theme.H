@@ -6,8 +6,8 @@
  * The theme: color roles, built-in schemes, the font, and Turbo Vision box and label types.
  *
  * A scheme maps each @ref FLTKRetro::Role (what a color is used for) to a @ref FLTKRetro::Color
- * in the 16-color palette. Five schemes are built in (`classic`, `turbo`,
- * `mono`, `synthwave84`, `phosphor-night`); theme files
+ * in the 16-color palette. Six schemes are built in (`classic`, `turbo`,
+ * `mono`, `synthwave84`, `phosphor-night`, `pink-kitty`); theme files
  * (@ref fltkr_theme_file.H) replace or add to them.
  *
  * @code
@@ -197,13 +197,13 @@ unsigned base_rgb(const Scheme &s, Color c);
 bool palette_overridden(const Scheme &s, Color c);
 
 /**
- * The five built-in schemes: `classic`, `turbo`, `mono`, `synthwave84`, `phosphor-night`.
+ * The six built-in schemes: `classic`, `turbo`, `mono`, `synthwave84`, `phosphor-night`, `pink-kitty`.
  * @return A reference to a static list.
  */
 const std::vector<const Scheme *> &builtin_schemes();
 
 /**
- * The built-in ids as a phrase: `"classic, turbo, mono, synthwave84 or phosphor-night"`.
+ * The built-in ids as a phrase: `"classic, turbo, mono, synthwave84, phosphor-night or pink-kitty"`.
  * @return A display string for help text.
  */
 std::string builtin_ids();

@@ -9,7 +9,7 @@
  * # Comments start with # or ;
  * name        = Night Shift
  * description = Turbo, with a blue editor
- * base        = turbo            (roles you omit inherit from this: classic, turbo, mono, synthwave84, phosphor-night)
+ * base        = turbo            (roles you omit inherit from this: classic, turbo, mono, synthwave84, phosphor-night, pink-kitty)
  * win_bg      = Blue             (a palette name, any case, or an index 0..15)
  * win_text    = 15
  * palette.Blue = #3050A0         (optional: the RGB value of a palette color)

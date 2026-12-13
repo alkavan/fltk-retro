@@ -109,7 +109,7 @@ pixels, keeping whole UTF-8 characters.
 ## retro_demo
 
 ```
-retro_demo [--scheme classic|turbo|mono|synthwave84|phosphor-night|ID] [--font NAME]
+retro_demo [--scheme classic|turbo|mono|synthwave84|phosphor-night|pink-kitty|ID] [--font NAME]
            [--font-size N] [--size WxH] [--layout SPEC] [--no-settings]
            [--reset-settings] [--reset-themes] [--help] [--version]
 ```

@@ -126,7 +126,7 @@ RETRO_TEST(theme_file, parse)
                     "desktop = 4\n";
         CHECK(!FLTKRetro::parse_theme(text, "broken", s, &p));
         CHECK(p.size() == 5);
-        CHECK(has(p, "line 2: unknown base 'amber' (classic, turbo, mono, synthwave84 or phosphor-night); using classic"));
+        CHECK(has(p, "line 2: unknown base 'amber' (classic, turbo, mono, synthwave84, phosphor-night or pink-kitty); using classic"));
         CHECK(has(p, "line 3: unknown role 'menu_bar_color' (ignored)"));
         CHECK(has(p, "line 4: 'Pink' is not a palette color (Black ... White or 0..15)"));
         CHECK(has(p, "line 5: '16' is not a palette color (Black ... White or 0..15)"));
@@ -244,6 +244,38 @@ RETRO_TEST(theme_file, palette)
         CHECK(FLTKRetro::theme_text(*FLTKRetro::builtin_scheme(id)).find("\npalette.") == std::string::npos);
     }
 
+    // pink-kitty: only the colors that are not the standard ones (black and
+    // white stay), and read back the same, palette included.
+    {
+        const FLTKRetro::Scheme &pk = *FLTKRetro::builtin_scheme("pink-kitty");
+        const std::string text = FLTKRetro::theme_text(pk);
+        size_t lines = 0;
+        for (size_t at = text.find("\npalette."); at != std::string::npos; at = text.find("\npalette.", at + 1)) {
+            ++lines;
+        }
+        int changed = 0;
+        for (int i = 0; i < FLTKRetro::PALETTE_SIZE; ++i) {
+            changed += pk.palette[i] != FLTKRetro::standard_rgb(FLTKRetro::color_at(i));
+        }
+        CHECK(lines == static_cast<size_t>(changed) && changed == 14);
+        CHECK(text.find("palette.Red          = #880E4F") != std::string::npos);
+        CHECK(text.find("palette.LightCyan    = #FDEDF3") != std::string::npos);
+        CHECK(text.find("base                 = pink-kitty") != std::string::npos);
+        FLTKRetro::Scheme back{};
+        std::vector<std::string> problems;
+        CHECK(FLTKRetro::parse_theme(text, "pink-kitty", back, &problems) && problems.empty());
+        CHECK(same_roles(back, pk) && back.base == "pink-kitty");
+        for (int i = 0; i < FLTKRetro::PALETTE_SIZE; ++i) {
+            CHECK(back.palette[i] == pk.palette[i]);
+        }
+
+        // A theme on that base gets its palette.
+        FLTKRetro::Scheme s{};
+        CHECK(FLTKRetro::parse_theme("base = pink-kitty\nwin_bg = LightGray\n", "rose", s));
+        CHECK(s.palette[FLTKRetro::index(Color::Magenta)] == 0xD6336C && at(s, Role::WinBg) == Color::LightGray);
+        CHECK(at(s, Role::DialogBg) == at(pk, Role::DialogBg));
+    }
+
     CHECK(FLTKRetro::theme_id("Night Shift!") == "night-shift");
     CHECK(FLTKRetro::theme_id("  My  theme 2 ") == "my-theme-2");
     CHECK(FLTKRetro::theme_id("???").empty());
@@ -259,9 +291,9 @@ RETRO_TEST(theme_file, folder)
     const std::string dir = settings.data_path() + "themes";
     CHECK(dir == tmp + "/FLTKRetro/test/themes");
 
-    // First run: the five defaults; again: nothing, an edit stays.
-    CHECK(FLTKRetro::install_default_themes(dir) == 5);
-    for (const char *id : {"classic", "turbo", "mono", "synthwave84", "phosphor-night"}) {
+    // First run: the six defaults; again: nothing, an edit stays.
+    CHECK(FLTKRetro::install_default_themes(dir) == 6);
+    for (const char *id : {"classic", "turbo", "mono", "synthwave84", "phosphor-night", "pink-kitty"}) {
         CHECK(fs::exists(FLTKRetro::theme_path(dir, id)));
     }
     const std::string classic_file = FLTKRetro::theme_path(dir, "classic");
@@ -277,14 +309,16 @@ RETRO_TEST(theme_file, folder)
     spit(dir + "/notes.txt", "desktop = Red\n");
     spit(FLTKRetro::theme_path(dir, "bad"), "name = Bad\nwin_bg = Pink\n");
     std::vector<std::string> problems;
-    CHECK(FLTKRetro::load_themes(dir, &problems) == 7);
+    CHECK(FLTKRetro::load_themes(dir, &problems) == 8);
     CHECK(has(problems, "bad.theme: line 2: 'Pink' is not a palette color (Black ... White or 0..15)"));
-    CHECK(FLTKRetro::schemes().size() == 7);
+    CHECK(FLTKRetro::schemes().size() == 8);
     CHECK(FLTKRetro::schemes()[0]->id == "classic" && FLTKRetro::schemes()[2]->id == "mono");
     CHECK(FLTKRetro::schemes()[3]->id == "synthwave84" && FLTKRetro::schemes()[4]->id == "phosphor-night");
-    CHECK(FLTKRetro::schemes()[5]->name == "A theme of mine" && FLTKRetro::schemes()[6]->name == "Bad");
+    CHECK(FLTKRetro::schemes()[5]->id == "pink-kitty");
+    CHECK(FLTKRetro::schemes()[6]->name == "A theme of mine" && FLTKRetro::schemes()[7]->name == "Bad");
     CHECK(slurp(FLTKRetro::theme_path(dir, "synthwave84")) == FLTKRetro::theme_text(*FLTKRetro::builtin_scheme("synthwave84")));
     CHECK(slurp(FLTKRetro::theme_path(dir, "phosphor-night")) == FLTKRetro::theme_text(*FLTKRetro::builtin_scheme("phosphor-night")));
+    CHECK(slurp(FLTKRetro::theme_path(dir, "pink-kitty")) == FLTKRetro::theme_text(*FLTKRetro::builtin_scheme("pink-kitty")));
     CHECK(at(*FLTKRetro::find_scheme("classic"), Role::Desktop) == Color::Red);   // the edited file
     CHECK(at(*FLTKRetro::find_scheme("mine"), Role::WinBg) == Color::Blue);
     CHECK(FLTKRetro::find_scheme("notes") == nullptr);
