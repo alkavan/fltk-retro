@@ -24,6 +24,10 @@
 #include <string_view>
 #include <vector>
 
+#if !defined(_WIN32)
+#include <unistd.h>   // mkdtemp(): in <stdlib.h> on glibc, only in <unistd.h> on macOS
+#endif
+
 namespace retro_test {
 
 void pump()
