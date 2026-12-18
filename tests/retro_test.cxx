@@ -339,7 +339,12 @@ int run(int argc, char **argv)
         return 1;
     }
 
-    const Env env = capture_env();
+    const Env original = capture_env();
+    // Every test runs with HOME and XDG_CONFIG_HOME in a temporary folder, so
+    // settings and themes never land in the user's own folders (on macOS,
+    // ~/Library/Preferences).
+    const std::string home = make_temp_dir("FLTKRetro-tests-home");
+    const Env env{.home = home, .xdg_config_home = home + "/.config"};
     g_failed_tests = 0;
     g_passed_tests = 0;
 
@@ -376,6 +381,9 @@ int run(int argc, char **argv)
 
     const int total = g_passed_tests + g_failed_tests;
     std::printf("%d passed, %d failed (%d tests)\n", g_passed_tests, g_failed_tests, total);
+    restore_env(original);
+    std::error_code ec;
+    std::filesystem::remove_all(home, ec);
     return g_failed_tests ? 1 : 0;
 }
 

@@ -283,13 +283,18 @@ RETRO_TEST(theme_file, palette)
 
 RETRO_TEST(theme_file, folder)
 {
-    // The themes folder in a temporary $XDG_CONFIG_HOME.
+    // The themes folder in a temporary settings folder.
     const std::string tmp = retro_test::make_temp_dir("FLTKRetro-themes");
     setenv("XDG_CONFIG_HOME", tmp.c_str(), 1);
     setenv("HOME", tmp.c_str(), 1);
+#if defined(__APPLE__)
+    const std::string base = tmp + "/Library/Preferences";
+#else
+    const std::string base = tmp;
+#endif
     FLTKRetro::Settings settings("FLTKRetro", "test");
     const std::string dir = settings.data_path() + "themes";
-    CHECK(dir == tmp + "/FLTKRetro/test/themes");
+    CHECK(dir == base + "/FLTKRetro/test/themes");
 
     // First run: the six defaults; again: nothing, an edit stays.
     CHECK(FLTKRetro::install_default_themes(dir) == 6);

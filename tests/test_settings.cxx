@@ -3,7 +3,7 @@
 
 // FLTKRetro::Settings in a temporary folder: values come back as saved, bad
 // values are left out, the command line wins, and the user's file is where
-// FLTK's XDG rule puts it.
+// FLTK puts it.
 
 #include "retro_test.h"
 
@@ -109,17 +109,23 @@ RETRO_TEST(settings, values)
 
 RETRO_TEST(settings, xdg)
 {
-    // The user's settings: $XDG_CONFIG_HOME/<vendor>/<app>.prefs, data beside.
+    // The user's settings: $XDG_CONFIG_HOME/<vendor>/<app>.prefs on Linux,
+    // $HOME/Library/Preferences/<vendor>/<app>.prefs on macOS; data beside.
     const std::string dir = retro_test::make_temp_dir("FLTKRetro-settings");
     const std::string xdg = dir + "/config";
     setenv("XDG_CONFIG_HOME", xdg.c_str(), 1);
     setenv("HOME", dir.c_str(), 1);
+#if defined(__APPLE__)
+    const std::string base = dir + "/Library/Preferences/FLTKRetro";
+#else
+    const std::string base = xdg + "/FLTKRetro";
+#endif
     FLTKRetro::Settings s("FLTKRetro", "test");
-    CHECK(s.path() == xdg + "/FLTKRetro/test.prefs");
+    CHECK(s.path() == base + "/test.prefs");
     s.scheme = "mono";
     CHECK(s.save());
-    CHECK(exists(xdg + "/FLTKRetro/test.prefs"));
-    CHECK(s.data_path() == xdg + "/FLTKRetro/test/");
-    CHECK(exists(xdg + "/FLTKRetro/test"));
+    CHECK(exists(base + "/test.prefs"));
+    CHECK(s.data_path() == base + "/test/");
+    CHECK(exists(base + "/test"));
     std::filesystem::remove_all(dir);
 }

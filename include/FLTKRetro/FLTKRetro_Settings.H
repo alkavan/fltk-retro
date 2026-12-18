@@ -8,7 +8,8 @@
  * Framework settings (scheme, font, window place, layout) are kept by FLTK's
  * @c Fl_Preferences for the user. On Linux the file is
  * `$XDG_CONFIG_HOME/<vendor>/<app>.prefs` (`~/.config/...` when that is not
- * set); on Windows, `%APPDATA%\<vendor>\<app>.prefs`. The vendor and
+ * set); on Windows, `%APPDATA%\<vendor>\<app>.prefs`; on macOS,
+ * `~/Library/Preferences/<vendor>/<app>.prefs`. The vendor and
  * application name come from @ref FLTKRetro::App_Info (`vendor` defaults to
  * `"FLTKRetro"`; set your own so applications do not share a folder).
  * @ref FLTKRetro::Application loads them at @ref FLTKRetro::Application::start
@@ -236,7 +237,8 @@ public:
     /**
      * A folder for the application's own files (created if needed).
      *
-     * On Linux this is `$XDG_CONFIG_HOME/<vendor>/<app>/`. Theme files go in
+     * On Linux this is `$XDG_CONFIG_HOME/<vendor>/<app>/`, on macOS
+     * `~/Library/Preferences/<vendor>/<app>/`. Theme files go in
      * a `themes/` subdirectory; @ref store uses `store.prefs` here; other
      * files can be written with @ref write_data.
      * @return The user-data path, or empty on failure.

@@ -11,7 +11,7 @@ runs, with FLTK's `Fl_Preferences` (user scope) through `FLTKRetro::Settings`
 |---|---|---|
 | Linux / X11 | `$XDG_CONFIG_HOME/<vendor>/<app>.prefs`, or `~/.config/<vendor>/<app>.prefs` when `XDG_CONFIG_HOME` is not set | `.../<vendor>/<app>/` |
 | Windows | `%APPDATA%\<vendor>\<app>.prefs` | `%APPDATA%\<vendor>\<app>\` |
-| macOS | `~/Library/Preferences/<vendor>/<app>.prefs` (not supported for now) | `.../<vendor>/<app>/` |
+| macOS | `~/Library/Preferences/<vendor>/<app>.prefs` | `.../<vendor>/<app>/` |
 
 (FLTK 1.4 still uses an existing FLTK 1.3 folder, `~/.fltk/FLTKRetro/`, if
 there is one.) retro-demo's file is `~/.config/FLTKRetro/FLTKRetro-demo.prefs`.
