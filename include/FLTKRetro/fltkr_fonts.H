@@ -7,10 +7,11 @@
  *
  * Every label, menu, field, and editor uses this face. The IBM VGA faces are
  * TrueType files in `fonts/` (CC BY-SA 4.0, see `fonts/README.md`), registered
- * with the system font library FLTK draws with (fontconfig on X11, GDI on
- * Windows). `"courier"` is FLTK's own fixed font. An application can add faces
- * of its own with @ref FLTKRetro::add_font. A widget can use any face in the
- * list with @ref FLTKRetro::load_font, without changing the interface font.
+ * with the system font library FLTK draws with (fontconfig on X11 and Wayland,
+ * GDI on Windows, CoreText on macOS). `"courier"` is FLTK's own fixed font. An
+ * application can add faces of its own with @ref FLTKRetro::add_font. A widget
+ * can use any face in the list with @ref FLTKRetro::load_font, without changing
+ * the interface font.
  *
  * @code
  * FLTKRetro::set_font("vga9x16");        // its pixel-exact size, 16
@@ -78,18 +79,22 @@ bool add_font(const Font_Face &face, std::string *error = nullptr);
  * With fontconfig, a non-empty @p family replaces the family name stored in
  * the file, for this process. Give each file, or each set of styles, a family
  * of its own, and FLTK opens exactly that file: never an installed font of
- * the same name, nor another weight of the family. Windows cannot rename a
- * font: there @p family is ignored and the file's own family name applies.
+ * the same name, nor another weight of the family. Windows and macOS cannot
+ * rename a font: there @p family is ignored and the file's own family name
+ * applies.
  *
- * Then give the face an FLTK font number with `Fl::set_font(n, name)`, where
- * @c name is FLTK's style letter (`' '` regular, `'B'` bold, `'I'` italic,
- * `'P'` bold italic) followed by the family name; the string must live as
- * long as it is used.
+ * Then give the face an FLTK font number with `Fl::set_font(n, name)`. On
+ * X11, Wayland and Windows, @c name is FLTK's style letter (`' '` regular,
+ * `'B'` bold, `'I'` italic, `'P'` bold italic) followed by the family name;
+ * on macOS it is the family name itself, without a style letter. The string
+ * must live as long as it is used.
+ *
  * @code
  * FLTKRetro::add_font_dir(MY_SOURCE_DIR "/fonts");
  * FLTKRetro::add_font_file("Mono/Mono-Regular.ttf", "MyApp Mono");
  * Fl::set_font(MY_FONT, " MyApp Mono");
  * @endcode
+ *
  * @param[in] file The file: a path relative to a font directory, or absolute.
  * @param[in] family The family name to open it by; empty keeps the file's own.
  * @param[out] error Optional reason when the result is false.

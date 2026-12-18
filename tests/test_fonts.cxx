@@ -147,6 +147,13 @@ RETRO_TEST(fonts, add_font)
     f = good;
     f.file = "Missing.ttf";   // no such file: false, not a crash
     refused(f);
+    {
+        // Not found anywhere: the reason points at RETRO_FONT_DIR.
+        std::string error;
+        CHECK(!FLTKRetro::add_font(f, &error));
+        CHECK(error.find("cannot find Missing.ttf") != std::string::npos);
+        CHECK(error.find("RETRO_FONT_DIR") != std::string::npos);
+    }
     CHECK(FLTKRetro::find_font("mine") == nullptr);
     CHECK(FLTKRetro::add_font(good, nullptr) == true);   // an error pointer is optional
     CHECK(FLTKRetro::font_faces().size() == before + 1);
@@ -302,13 +309,19 @@ RETRO_TEST(fonts, add_font_file)
     CHECK(FLTKRetro::font_faces().size() == faces);   // not an interface face
 
 #if !defined(_WIN32)
-    // The private family opens the file (the same glyphs as vga8x16); an unknown
-    // family gets a fallback font.
     const Fl_Font vga = FLTKRetro::load_font("vga8x16");
     REQUIRE(vga >= 0);
     constexpr Fl_Font mine = FL_FREE_FONT + 200, other = FL_FREE_FONT + 201;
+#if !defined(__APPLE__)
+    // The private family opens the file (the same glyphs as vga8x16); an unknown
+    // family gets a fallback font.
     Fl::set_font(mine, " Retro Test Private");
     Fl::set_font(other, " Retro Test No Such Family");
+#else
+    // CoreText keeps the file's own family, and FLTK takes it without a style letter.
+    Fl::set_font(mine, "PxPlus IBM VGA 8x16");
+    Fl::set_font(other, "Retro Test No Such Family");
+#endif
     CHECK(render_label(mine, 16) == render_label(vga, 16));
     CHECK(render_label(other, 16) != render_label(vga, 16));
 #endif

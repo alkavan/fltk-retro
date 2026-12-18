@@ -62,7 +62,7 @@ target_compile_definitions(FLTKRetro PRIVATE
     RETRO_SOURCE_FONT_DIR="${PROJECT_SOURCE_DIR}/fonts")
 
 # Font files are registered with fontconfig on X11/Wayland (FLTK already
-# links it there); Windows uses GDI.
+# links it there); Windows uses GDI, macOS CoreText.
 if(NOT WIN32 AND NOT APPLE)
     find_package(Fontconfig)
     if(Fontconfig_FOUND)
@@ -71,6 +71,11 @@ if(NOT WIN32 AND NOT APPLE)
     else()
         message(WARNING "fontconfig not found: the IBM VGA fonts must be installed on the system")
     endif()
+endif()
+
+# macOS registers font files with CoreText, for this process only.
+if(APPLE)
+    target_link_libraries(FLTKRetro PRIVATE "-framework CoreText" "-framework CoreFoundation")
 endif()
 
 if(NOT RETRO_INSTALL)

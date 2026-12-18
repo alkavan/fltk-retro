@@ -29,6 +29,8 @@
 #include <windows.h>
 #elif defined(__APPLE__)
 #include <mach-o/dyld.h>
+#include <CoreFoundation/CoreFoundation.h>
+#include <CoreText/CoreText.h>
 #endif
 #if !defined(_WIN32) && defined(RETRO_HAVE_FONTCONFIG)
 #include <fontconfig/fontconfig.h>
@@ -156,6 +158,23 @@ bool register_file(const std::string &path, const std::string &family = "")
     pango_fc_font_map_config_changed(PANGO_FC_FONT_MAP(pango_cairo_font_map_get_default()));
 #endif
     return true;
+#elif defined(__APPLE__)
+    (void)family;   // CoreText cannot rename a font: the file's own family name applies
+    const CFURLRef url = CFURLCreateFromFileSystemRepresentation(
+        kCFAllocatorDefault, reinterpret_cast<const UInt8 *>(path.c_str()), static_cast<CFIndex>(path.size()), false);
+    if (!url) {
+        return false;
+    }
+    CFErrorRef err = nullptr;
+    bool ok = CTFontManagerRegisterFontsForURL(url, kCTFontManagerScopeProcess, &err);
+    if (!ok && err && CFErrorGetCode(err) == kCTFontManagerErrorAlreadyRegistered) {
+        ok = true;
+    }
+    if (err) {
+        CFRelease(err);
+    }
+    CFRelease(url);
+    return ok;
 #else
     (void)path;
     (void)family;
@@ -171,27 +190,40 @@ bool load(const Font_Face &f, std::string *error)
         return true;
     }
     std::error_code ec;
+    bool found = false;
     for (const std::string &dir : font_dirs()) {
-        if (const fs::path p = fs::path(dir) / f.file;
-            fs::is_regular_file(p, ec) && register_file(p.string())) {
-            loaded.insert(f.id);
-            return true;
+        if (const fs::path p = fs::path(dir) / f.file; fs::is_regular_file(p, ec)) {
+            found = true;
+            if (register_file(p.string())) {
+                loaded.insert(f.id);
+                return true;
+            }
         }
     }
     if (error) {
-        *error = std::string("cannot load ") + f.file + " (set RETRO_FONT_DIR to the fonts directory)";
+        if (found) {
+            *error = std::string("cannot register ") + f.file + " with the system font library";
+        }
+        else {
+            *error = std::string("cannot find ") + f.file + " (set RETRO_FONT_DIR to the fonts directory)";
+        }
     }
     return false;
 }
 
-// FLTK font names start with a style letter; ' ' is regular. The string must
-// live as long as FLTK uses it.
+// On Xft and GDI, FLTK font names start with a style letter; ' ' is regular.
+// CoreText takes the font name itself. The string must live as long as FLTK
+// uses it.
 const char *fltk_name(const Font_Face &f)
 {
     static std::map<std::string, std::string> names;
     std::string &n = names[f.id];
     if (n.empty()) {
+#if defined(__APPLE__)
+        n = f.family;
+#else
         n = std::string(" ") + f.family;
+#endif
     }
     return n.c_str();
 }

@@ -30,7 +30,7 @@ if (face) {
 }
 ```
 
-`Application::start()` handles `--font NAME` and `--font-size N`, and `FLTKRetro::choose_font()` is a modal font dialog with a sample (Options > Font in the demo). After a font change `Main_Window::refresh()` makes every view again on the new grid; a view keeps its contents through `Themed::take_over()` (the message log keeps its lines, an editor its cursor and scroll position). The fonts are loaded at runtime with FLTK's own means: fontconfig's application fonts on X11 (`FcConfigAppFontAddFile`), private font resources on Windows.
+`Application::start()` handles `--font NAME` and `--font-size N`, and `FLTKRetro::choose_font()` is a modal font dialog with a sample (Options > Font in the demo). After a font change `Main_Window::refresh()` makes every view again on the new grid; a view keeps its contents through `Themed::take_over()` (the message log keeps its lines, an editor its cursor and scroll position). The fonts are loaded at runtime with FLTK's own means: fontconfig's application fonts on X11 and Wayland (`FcConfigAppFontAddFile`), private font resources on Windows, and CoreText registration for the process on macOS (`CTFontManagerRegisterFontsForURL`).
 
 `font_dirs()` searches, in order:
 
@@ -62,12 +62,12 @@ if (const int rc = app.start(argc, argv); rc >= 0) {
 Call it after constructing the `Application` and before `start()`, so `--font`, the saved settings and the font dialogs can name the face. The `family` is the family name inside the file, as `fc-scan` prints it. A registered face takes every size from 6 to 64, unlike the bundled VGA bitmap faces (set `sharp_only` for a bitmap font that must stay on whole multiples of `size`). It appears in `font_faces()` and in the font dialog. `add_font()` returns false, with the reason in `error`, for a duplicate or malformed id, a missing or unloadable file, or a size out of range; nothing is registered then.
 
 A face that is not meant as the interface font (an editor's or a document's font) is added with `add_font_file(file, family)` instead: it is registered for the process but stays out of `font_faces()` and the font dialog. A relative `file` is looked up in `font_dirs()`, which `add_font_dir()` can extend (for example with the application's source tree); an absolute one is used as it is.
-With `fontconfig`, `family` renames the file's family for the process, so FLTK opens exactly that file even when a font of the same name is installed. Give it an FLTK number with `Fl::set_font(n, " Family")` (style letter, then the family: `' '`, `'B'`, `'I'` or `'P'`).
+With `fontconfig`, `family` renames the file's family for the process, so FLTK opens exactly that file even when a font of the same name is installed. Windows and macOS cannot rename a font: there `family` is ignored and the file's own family name applies. Give it an FLTK number with `Fl::set_font(n, " Family")` (style letter, then the family: `' '`, `'B'`, `'I'` or `'P'`); on macOS use the family name itself, without the style letter.
 
 The framework bundles only the IBM VGA fonts. A font an application adds keeps its own license, which the application ships with it.
 
 ## Platform notes
 
-- **Linux / X11:** the bundled fonts are loaded through `fontconfig`, so FLTK must be built with Xft (the default); the build links `fontconfig`.
+- **Linux / X11 and Wayland:** the bundled fonts are loaded through `fontconfig`, so FLTK must be built with Xft (the default); the build links `fontconfig`.
 - **Windows:** the bundled fonts are loaded as private font resources.
-- **macOS:** not supported for now. The bundled fonts are not loaded there; the interface falls back to FLTK's Courier.
+- **macOS:** the bundled fonts are registered for the process with CoreText; the build links the `CoreText` and `CoreFoundation` frameworks. CoreText cannot rename a font, so `add_font_file()` ignores `family` there. FLTK on macOS takes font names without the style letter, so pass the family name itself to `Fl::set_font()`.
