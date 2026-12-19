@@ -3,7 +3,7 @@
 
 /**
  * @file fltkr_art.H
- * About-box logo: a starfield behind a word in 3-D stroke letters.
+ * About-box logo: a starfield behind text in 3-D stroke glyphs.
  */
 
 #pragma once
@@ -23,13 +23,19 @@ bool gl_built();
  *
  * Drawn with OpenGL (`Fl_Gl_Window`) when @p prefer_gl is true, this build
  * has `RETRO_WITH_GL`, and a GL visual is available; otherwise with FLTK's
- * own drawing. Palette colors only. Letters drawn are A, C, E, F, G, I, K,
- * L, M, N, O, R, T, V, and space; other characters are skipped.
+ * own drawing. Palette colors only.
+ *
+ * The text is drawn in stroke glyphs: the letters A to Z (lowercase letters
+ * are drawn as capitals), the digits 0 to 9, space, and the punctuation
+ * `- . , : / + ! ? _ & ' ( )`. Other characters are skipped but keep their
+ * place. A `'\n'` starts a new line (a carriage return is ignored); each line is
+ * centered, and the lines are stacked and centered vertically. Several
+ * lines are scaled down when needed so they fit the widget's height.
  *
  * The caller owns the returned widget and should add it to a parent group
  * (which then deletes it).
  * @param[in] x,y,w,h Position and size in pixels.
- * @param[in] word Text to draw; may be empty.
+ * @param[in] word Text to draw, one or more lines; may be empty or null.
  * @param[in] prefer_gl Try OpenGL first when it is compiled in.
  * @return A new widget; never null.
  */

@@ -9,10 +9,11 @@
 #include <FL/Fl_Widget.H>
 #include <FL/fl_draw.H>
 
+#include <algorithm>
 #include <cctype>
 #include <cmath>
+
 #include <cstdlib>
-#include <cstring>
 #include <string>
 #include <vector>
 
@@ -26,7 +27,7 @@ namespace {
 
 // ---- The scene, shared by both renderers ------------------------------------
 
-// Stroke letters on a 4 x 7 grid (x, y pairs; -1 ends a stroke).
+// Stroke glyphs on a 4 x 7 grid (x, y pairs; -1 ends a stroke).
 struct Glyph {
     char c;
     std::vector<float> strokes;
@@ -35,82 +36,143 @@ const std::vector<Glyph> &glyphs()
 {
     static const std::vector<Glyph> g = {
         {.c = 'A', .strokes = {0, 0, 2, 7, 4, 0, -1, 1, 3.5f, 3, 3.5f, -1}},
+        {.c = 'B', .strokes = {0, 0, 0, 7, 3, 7, 4, 6, 4, 4.5f, 3, 3.5f, 0, 3.5f, -1, 3, 3.5f, 4, 2.5f, 4, 1, 3, 0, 0, 0, -1}},
         {.c = 'C', .strokes = {4, 6, 3, 7, 1, 7, 0, 6, 0, 1, 1, 0, 3, 0, 4, 1, -1}},
+        {.c = 'D', .strokes = {0, 0, 0, 7, 2.5f, 7, 4, 5.5f, 4, 1.5f, 2.5f, 0, 0, 0, -1}},
         {.c = 'E', .strokes = {4, 7, 0, 7, 0, 0, 4, 0, -1, 0, 3.5f, 3, 3.5f, -1}},
         {.c = 'F', .strokes = {4, 7, 0, 7, 0, 0, -1, 0, 3.5f, 3, 3.5f, -1}},
         {.c = 'G', .strokes = {4, 6, 3, 7, 1, 7, 0, 6, 0, 1, 1, 0, 3, 0, 4, 1, 4, 3, 2, 3, -1}},
+        {.c = 'H', .strokes = {0, 7, 0, 0, -1, 4, 7, 4, 0, -1, 0, 3.5f, 4, 3.5f, -1}},
         {.c = 'I', .strokes = {1, 7, 3, 7, -1, 2, 7, 2, 0, -1, 1, 0, 3, 0, -1}},
+        {.c = 'J', .strokes = {1, 7, 4, 7, -1, 3, 7, 3, 1, 2, 0, 1, 0, 0, 1, 0, 2, -1}},
         {.c = 'K', .strokes = {0, 7, 0, 0, -1, 4, 7, 0, 3, 4, 0, -1}},
         {.c = 'L', .strokes = {0, 7, 0, 0, 4, 0, -1}},
         {.c = 'M', .strokes = {0, 0, 0, 7, 2, 4, 4, 7, 4, 0, -1}},
         {.c = 'N', .strokes = {0, 0, 0, 7, 4, 0, 4, 7, -1}},
         {.c = 'O', .strokes = {1, 0, 0, 1, 0, 6, 1, 7, 3, 7, 4, 6, 4, 1, 3, 0, 1, 0, -1}},
+        {.c = 'P', .strokes = {0, 0, 0, 7, 3, 7, 4, 6, 4, 4.5f, 3, 3.5f, 0, 3.5f, -1}},
+        {.c = 'Q', .strokes = {1, 0, 0, 1, 0, 6, 1, 7, 3, 7, 4, 6, 4, 1, 3, 0, 1, 0, -1, 2.5f, 2, 4, 0, -1}},
         {.c = 'R', .strokes = {0, 0, 0, 7, 3, 7, 4, 6, 4, 4.5f, 3, 3.5f, 0, 3.5f, -1, 2, 3.5f, 4, 0, -1}},
+        {.c = 'S', .strokes = {4, 6, 3, 7, 1, 7, 0, 6, 0, 4.5f, 1, 3.5f, 3, 3.5f, 4, 2.5f, 4, 1, 3, 0, 1, 0, 0, 1, -1}},
         {.c = 'T', .strokes = {0, 7, 4, 7, -1, 2, 7, 2, 0, -1}},
+        {.c = 'U', .strokes = {0, 7, 0, 1, 1, 0, 3, 0, 4, 1, 4, 7, -1}},
         {.c = 'V', .strokes = {0, 7, 2, 0, 4, 7, -1}},
+        {.c = 'W', .strokes = {0, 7, 1, 0, 2, 3, 3, 0, 4, 7, -1}},
+        {.c = 'X', .strokes = {0, 7, 4, 0, -1, 0, 0, 4, 7, -1}},
+        {.c = 'Y', .strokes = {0, 7, 2, 3.5f, 4, 7, -1, 2, 3.5f, 2, 0, -1}},
+        {.c = 'Z', .strokes = {0, 7, 4, 7, 0, 0, 4, 0, -1}},
+        {.c = '0', .strokes = {1, 0, 0, 1, 0, 6, 1, 7, 3, 7, 4, 6, 4, 1, 3, 0, 1, 0, -1, 1, 2, 3, 5, -1}},
+        {.c = '1', .strokes = {1, 5.5f, 2, 7, 2, 0, -1, 0.5f, 0, 3.5f, 0, -1}},
+        {.c = '2', .strokes = {0, 6, 1, 7, 3, 7, 4, 6, 4, 4.5f, 0, 0, 4, 0, -1}},
+        {.c = '3', .strokes = {0, 6, 1, 7, 3, 7, 4, 6, 4, 4.5f, 3, 3.5f, 1.5f, 3.5f, -1, 3, 3.5f, 4, 2.5f, 4, 1, 3, 0, 1, 0, 0, 1, -1}},
+        {.c = '4', .strokes = {3, 0, 3, 7, 0, 2.5f, 4, 2.5f, -1}},
+        {.c = '5', .strokes = {4, 7, 0, 7, 0, 4, 3, 4, 4, 3, 4, 1, 3, 0, 1, 0, 0, 1, -1}},
+        {.c = '6', .strokes = {3.5f, 7, 2, 7, 0, 5, 0, 1, 1, 0, 3, 0, 4, 1, 4, 2.5f, 3, 3.5f, 0, 3.5f, -1}},
+        {.c = '7', .strokes = {0, 7, 4, 7, 1.5f, 0, -1}},
+        {.c = '8', .strokes = {1, 3.5f, 0, 4.5f, 0, 6, 1, 7, 3, 7, 4, 6, 4, 4.5f, 3, 3.5f, 1, 3.5f, 0, 2.5f, 0, 1, 1, 0, 3, 0, 4, 1, 4, 2.5f, 3, 3.5f, -1}},
+        {.c = '9', .strokes = {0.5f, 0, 2, 0, 4, 2, 4, 6, 3, 7, 1, 7, 0, 6, 0, 4.5f, 1, 3.5f, 4, 3.5f, -1}},
+        {.c = '-', .strokes = {0.5f, 3.5f, 3.5f, 3.5f, -1}},
+        {.c = '.', .strokes = {1.75f, 0, 2.25f, 0, 2.25f, 0.5f, 1.75f, 0.5f, 1.75f, 0, -1}},
+        {.c = ',', .strokes = {2.25f, 0.75f, 2.25f, 0.25f, 1.5f, -0.75f, -1}},
+        {.c = ':', .strokes = {1.75f, 4.5f, 2.25f, 4.5f, 2.25f, 5, 1.75f, 5, 1.75f, 4.5f, -1, 1.75f, 1, 2.25f, 1, 2.25f, 1.5f, 1.75f, 1.5f, 1.75f, 1, -1}},
+        {.c = '/', .strokes = {0, 0, 4, 7, -1}},
+        {.c = '+', .strokes = {0.5f, 3.5f, 3.5f, 3.5f, -1, 2, 2, 2, 5, -1}},
+        {.c = '!', .strokes = {2, 7, 2, 2, -1, 1.75f, 0, 2.25f, 0, 2.25f, 0.5f, 1.75f, 0.5f, 1.75f, 0, -1}},
+        {.c = '?', .strokes = {0, 6, 1, 7, 3, 7, 4, 6, 4, 5, 2, 3, 2, 2, -1, 1.75f, 0, 2.25f, 0, 2.25f, 0.5f, 1.75f, 0.5f, 1.75f, 0, -1}},
+        {.c = '_', .strokes = {0, 0, 4, 0, -1}},
+        {.c = '&', .strokes = {4, 0, 0.5f, 4, 0.5f, 5.5f, 1.5f, 7, 2.5f, 7, 3.5f, 5.5f, 0.5f, 2, 0.5f, 1, 1.5f, 0, 2.5f, 0, 4, 2.5f, -1}},
+        {.c = '\'', .strokes = {2, 7, 2, 5, -1}},
+        {.c = '(', .strokes = {3, 7, 1.5f, 5.5f, 1, 3.5f, 1.5f, 1.5f, 3, 0, -1}},
+        {.c = ')', .strokes = {1, 7, 2.5f, 5.5f, 3, 3.5f, 2.5f, 1.5f, 1, 0, -1}},
     };
     return g;
 }
 
-constexpr float PITCH = 5.6f;   // letter advance
+constexpr float PITCH = 5.6f;        // letter advance
+constexpr float LINE_PITCH = 9.5f;   // line advance, for 7-unit tall glyphs
+
+// The text's lines, split at '\n' ('\r' is ignored).
+std::vector<std::string> text_lines(const std::string &text)
+{
+    std::vector<std::string> lines(1);
+    for (const char c : text) {
+        if (c == '\r') {
+            continue;
+        }
+        if (c == '\n') {
+            lines.push_back({});
+        }
+        else {
+            lines.back().push_back(c);
+        }
+    }
+    return lines;
+}
 
 struct Seg {
     float x0, y0, z0, x1, y1, z1;
     Color color;
 };
 
-// The word as 3-D segments: a yellow front face, a cyan back face, light blue
-// depth edges. Centered on the origin.
+// The text as 3-D segments: a yellow front face, a cyan back face, light blue
+// depth edges. Each line is centered on x = 0, and the lines are stacked
+// top to bottom, centered on y = 0.
 std::vector<Seg> word_segments(const std::string &word)
 {
     std::vector<Seg> out;
-    const float width = word.size() * PITCH - (PITCH - 4);
-    for (size_t g = 0; g < word.size(); ++g) {
-        const char c = static_cast<char>(std::toupper(static_cast<unsigned char>(word[g])));
-        const Glyph *glyph = nullptr;
-        for (const Glyph &gl : glyphs()) {
-            if (gl.c == c) {
-                glyph = &gl;
+    const std::vector<std::string> lines = text_lines(word);
+    const float middle = (static_cast<float>(lines.size()) - 1) / 2;
+    for (size_t line = 0; line < lines.size(); ++line) {
+        const std::string &text = lines[line];
+        const float width = text.size() * PITCH - (PITCH - 4);
+        const float oy = (middle - static_cast<float>(line)) * LINE_PITCH;
+        for (size_t g = 0; g < text.size(); ++g) {
+            const char c = static_cast<char>(std::toupper(static_cast<unsigned char>(text[g])));
+            const Glyph *glyph = nullptr;
+            for (const Glyph &gl : glyphs()) {
+                if (gl.c == c) {
+                    glyph = &gl;
+                }
             }
-        }
-        if (!glyph) {
-            continue;
-        }
-        const float ox = g * PITCH - width / 2;
-        const std::vector<float> &s = glyph->strokes;
-        for (size_t i = 0; i + 3 < s.size(); i += 2) {
-            if (s[i] < 0) {
-                --i;   // the -1 marker is one value, not a pair
+            if (!glyph) {
                 continue;
             }
-            if (s[i + 2] < 0) {
-                continue;
+            const float ox = g * PITCH - width / 2;
+            const std::vector<float> &s = glyph->strokes;
+            for (size_t i = 0; i + 3 < s.size(); i += 2) {
+                if (s[i] < 0) {
+                    --i;   // the -1 marker is one value, not a pair
+                    continue;
+                }
+                if (s[i + 2] < 0) {
+                    continue;
+                }
+                for (const float z : {1.0f, -1.0f}) {
+                    out.push_back({
+                        .x0 = ox + s[i],
+                        .y0 = oy + s[i + 1] - 3.5f,
+                        .z0 = z,
+                        .x1 = ox + s[i + 2],
+                        .y1 = oy + s[i + 3] - 3.5f,
+                        .z1 = z,
+                        .color = z > 0 ? Color::Yellow : Color::Cyan
+                    });
+                }
             }
-            for (const float z : {1.0f, -1.0f}) {
+            for (size_t i = 0; i + 1 < s.size(); i += 2) {
+                if (s[i] < 0) {
+                    --i;
+                    continue;
+                }
                 out.push_back({
                     .x0 = ox + s[i],
-                    .y0 = s[i + 1] - 3.5f,
-                    .z0 = z,
-                    .x1 = ox + s[i + 2],
-                    .y1 = s[i + 3] - 3.5f,
-                    .z1 = z,
-                    .color = z > 0 ? Color::Yellow : Color::Cyan
+                    .y0 = oy + s[i + 1] - 3.5f,
+                    .z0 = 1,
+                    .x1 = ox + s[i],
+                    .y1 = oy + s[i + 1] - 3.5f,
+                    .z1 = -1, .color = Color::LightBlue
                 });
             }
-        }
-        for (size_t i = 0; i + 1 < s.size(); i += 2) {
-            if (s[i] < 0) {
-                --i;
-                continue;
-            }
-            out.push_back({
-                .x0 = ox + s[i],
-                .y0 = s[i + 1] - 3.5f,
-                .z0 = 1,
-                .x1 = ox + s[i],
-                .y1 = s[i + 1] - 3.5f,
-                .z1 = -1, .color = Color::LightBlue
-            });
         }
     }
     return out;
@@ -127,14 +189,23 @@ struct Scene {
     std::vector<Seg> segments;
     std::vector<Star> stars;
     float t = 0;
-    float span = 1;   // word width, for the camera distance
+    float span = PITCH;     // width of the longest line, for the camera distance
+    float vspan = 7;        // height of all lines, for the camera distance
+    bool multiline = false;
 
     explicit Scene(const char *word) : segments(word_segments(word ? word : ""))
     {
         for (int i = 0; i < 160; ++i) {
             stars.push_back({.x = rnd() * 2 - 1, .y = rnd() * 2 - 1, .z = rnd()});
         }
-        span = std::strlen(word ? word : "") * PITCH;
+        const std::vector<std::string> lines = text_lines(word ? word : "");
+        size_t longest = 0;
+        for (const std::string &line : lines) {
+            longest = std::max(longest, line.size());
+        }
+        span = std::max(longest, size_t{1}) * PITCH;
+        vspan = (static_cast<float>(lines.size()) - 1) * LINE_PITCH + 7;
+        multiline = lines.size() > 1;
     }
 
     void step()
@@ -157,7 +228,9 @@ struct Scene {
         float z1 = -x * std::sin(ay) + z * std::cos(ay);
         const float y1 = y * std::cos(ax) - z1 * std::sin(ax);
         z1 = y * std::sin(ax) + z1 * std::cos(ax);
-        const float dist = span * 1.35f + 8;
+        // Several lines also fit the height: the view is as tall as h / w of its width.
+        const float fit = multiline && h > 0 ? std::max(span, vspan * static_cast<float>(w) / static_cast<float>(h)) : span;
+        const float dist = fit * 1.35f + 8;
         const float f = 0.9f * w;
         sx = w / 2.0f + f * x1 / (dist - z1);
         sy = h / 2.0f - f * y1 / (dist - z1);
