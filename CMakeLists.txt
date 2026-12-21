@@ -23,7 +23,8 @@ else()
     set(_retro_default OFF)
 endif()
 
-option(RETRO_WITH_GL      "OpenGL logo in the About box (Fl_Gl_Window)" ON)
+include(cmake/OpenGL.cmake)       # RETRO_WITH_GL_DEFAULT: ON when OpenGL is found
+option(RETRO_WITH_GL      "Build OpenGL rendering support"              ${RETRO_WITH_GL_DEFAULT})
 option(RETRO_BUILD_DEMO   "Build the retro_demo application"            ${_retro_default})
 option(RETRO_BUILD_TESTS  "Build the CTest test suite"                  ${_retro_default})
 option(RETRO_INSTALL_DEMO "Install the retro_demo application"          ${_retro_default})

@@ -44,5 +44,5 @@ endif()
 # No OpenGL headers: build without it (the About box falls back to software drawing).
 if(RETRO_WITH_GL AND NOT TARGET fltk::gl)
     message(WARNING "FLTK has no OpenGL (fltk::gl): building with RETRO_WITH_GL=OFF.")
-    set(RETRO_WITH_GL OFF CACHE BOOL "OpenGL logo in the About box (Fl_Gl_Window)" FORCE)
+    set(RETRO_WITH_GL OFF CACHE BOOL "Build OpenGL rendering support" FORCE)
 endif()

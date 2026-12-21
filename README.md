@@ -25,8 +25,11 @@ text-mode originals.
 
 ## Requirements
 
-CMake 3.16+, Ninja, and a C++20 compiler. On Linux, the X11 and OpenGL
-development packages FLTK needs. Dependencies are source trees in `deps/`
+CMake 3.16+, Ninja, and a C++20 compiler. On Linux, the X11 development
+packages FLTK needs (and the OpenGL ones for OpenGL rendering support).
+OpenGL rendering support is enabled when OpenGL (and GLU) is found on the
+system and disabled otherwise; `-DRETRO_WITH_GL=ON` or `OFF` overrides that
+(see [Building](doc/building.md)). Dependencies are source trees in `deps/`
 (git-ignored) and are built statically with the project.
 
 Platforms: tested on Linux with X11. The Windows and macOS code paths exist

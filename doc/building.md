@@ -1,7 +1,7 @@
 # Building
 
-Needs CMake 3.16+, Ninja and a C++20 compiler; on Linux the X11 and OpenGL
-development packages FLTK needs. The dependencies are source trees in `deps/`
+Needs CMake 3.16+, Ninja and a C++20 compiler; on Linux the X11 development
+packages FLTK needs (and the OpenGL ones for OpenGL rendering support). The dependencies are source trees in `deps/`
 (git-ignored) and are built statically with the project:
 
 ```sh
@@ -15,7 +15,7 @@ ctest --test-dir build
 
 | Option | Default | |
 |---|---|---|
-| `RETRO_WITH_GL` | ON | OpenGL logo in the About box (falls back to a software starfield when OFF or when FLTK has no OpenGL) |
+| `RETRO_WITH_GL` | ON if OpenGL is found, else OFF | OpenGL rendering support (FLTK's `fltk_gl`, `Fl_Gl_Window`) for applications and the framework. Enabled by default when OpenGL (and GLU) is found on the system, disabled otherwise; `-DRETRO_WITH_GL=ON` or `OFF` overrides the default. When disabled, or when FLTK has no OpenGL, `make_logo` draws the About box logo in software |
 | `RETRO_BUILD_DEMO` | ON (off as a subproject) | build `retro_demo` and `examples/hello` |
 | `RETRO_BUILD_TESTS` | ON (off as a subproject) | build `retro_tests` and the CTest suite |
 | `RETRO_INSTALL_DEMO` | ON (off as a subproject) | install `retro_demo` with `cmake --install` |
