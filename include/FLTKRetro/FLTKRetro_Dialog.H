@@ -67,8 +67,10 @@ public:
      * Add a row of buttons, right-aligned at the bottom.
      *
      * Button @c i ends the dialog with result @c i; the first is the default
-     * (Enter). The buttons follow the other widgets in the focus order, left
-     * to right. The dialog owns the buttons.
+     * (Enter) while no button has the keyboard focus, such as from a text
+     * field. Enter on a focused button presses that button, so Tab to another
+     * button and Enter chooses it. The buttons follow the other widgets in
+     * the focus order, left to right. The dialog owns the buttons.
      * @param[in] labels Button labels, left to right.
      * @return The first button (the default), or nullptr if @p labels is empty.
      */
@@ -102,7 +104,7 @@ public:
     [[nodiscard]] int result() const { return result_; }
 
     /**
-     * Handle title-bar dragging, the close box, and Esc.
+     * Handle title-bar dragging, the close box, Esc, and Enter on a focused button.
      * @param[in] event An FLTK event.
      * @return Non-zero if the event was used.
      */

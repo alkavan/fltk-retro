@@ -141,6 +141,19 @@ int Dialog::handle(const int event)
             return 1;
         }
         break;
+    case FL_KEYBOARD:
+        // Enter on a focused button presses that button. The default button
+        // takes Enter as a shortcut only when no button has the focus, such
+        // as from a text field.
+        if ((Fl::event_key() == FL_Enter || Fl::event_key() == FL_KP_Enter) &&
+            !(Fl::event_state() & (FL_SHIFT | FL_CTRL | FL_ALT | FL_META))) {
+            auto *b = dynamic_cast<Fl_Button *>(Fl::focus());
+            if (b && b->window() == this && b->active_r() && b->visible_r()) {
+                b->do_callback(FL_REASON_RELEASED);
+                return 1;
+            }
+        }
+        break;
     default:
         break;
     }

@@ -64,7 +64,7 @@ FLTKRetro::Dialog d(360, 200, "Find");
 FLTKRetro::Form f(FLTKRetro::Dialog::client_x(), FLTKRetro::Dialog::client_y(), 320);
 auto *text = f.field<Fl_Input>("Text to find");
 auto *ci = f.row<Fl_Check_Button>("Case sensitive");
-d.add_buttons({"OK", "Cancel"});                   // the first is the default (Enter)
+d.add_buttons({"OK", "Cancel"});                   // the first is the default (Enter, unless a button has the focus)
 d.end();
 if (d.run() == 0) { /* OK: text->value(), ci->value() */ }
 ```
