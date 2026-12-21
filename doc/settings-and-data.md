@@ -31,7 +31,12 @@ there is one.) retro-demo's file is `~/.config/FLTKRetro/FLTKRetro-demo.prefs`.
   `--reset-settings` forgets them and starts with the defaults. Neither
   touches the application data store (below).
 - Application-owned data lives under `Settings::data_path()` (the folder
-  next to the settings file). Use `Application::store("notes")` (or
+  next to the settings file). `data_path()` and `store_path()` only name
+  their paths and create nothing on disk; the folder appears when something
+  is written into it (the theme files `start()` installs, a flushed store,
+  `write_data()`). So `--help` and `--version` leave a fresh settings
+  folder empty, even if the application asked for the paths first.
+  Use `Application::store("notes")` (or
   `Settings::store`) for key-value groups in `store.prefs`, and
   `Settings::write_data` / `read_data` / `data_file` for files:
 

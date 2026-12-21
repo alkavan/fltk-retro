@@ -10,6 +10,8 @@
 #include <FLTKRetro/FLTKRetro_Application.H>
 #include <FLTKRetro/FLTKRetro_Settings.H>
 
+#include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <string>
@@ -125,7 +127,73 @@ RETRO_TEST(settings, xdg)
     s.scheme = "mono";
     CHECK(s.save());
     CHECK(exists(base + "/test.prefs"));
+    // data_path() only names the folder; it does not create it.
     CHECK(s.data_path() == base + "/test/");
-    CHECK(exists(base + "/test"));
+    CHECK(s.store_path() == base + "/test/store.prefs");
+    CHECK(!exists(base + "/test"));
+
+    // Writing the store creates the folder.
+    s.store("journal").set_int("current", 1);
+    CHECK(s.flush_store());
+    CHECK(exists(base + "/test/store.prefs"));
+    std::filesystem::remove_all(dir);
+}
+
+namespace {
+// Everything under @p dir, as paths relative to it.
+std::vector<std::string> tree(const std::string &dir)
+{
+    std::vector<std::string> out;
+    for (const auto &e : std::filesystem::recursive_directory_iterator(dir)) {
+        out.push_back(std::filesystem::relative(e.path(), dir).string());
+    }
+    std::sort(out.begin(), out.end());
+    return out;
+}
+} // namespace
+
+RETRO_TEST(settings, paths_create_nothing)
+{
+    // Querying the data folder and the store file leaves a fresh settings
+    // folder empty, and so do --help and --version.
+    const std::string dir = retro_test::make_temp_dir("FLTKRetro-paths");
+    const std::string xdg = dir + "/config";
+    setenv("XDG_CONFIG_HOME", xdg.c_str(), 1);
+    setenv("HOME", dir.c_str(), 1);
+    {
+        FLTKRetro::Settings s("FLTKRetro", "test");
+        const std::string data = s.data_path();
+        CHECK(!data.empty() && data.back() == '/');
+        CHECK(s.store_path() == data + "store.prefs");
+        CHECK(s.data_file("a/b.txt") == data + "a/b.txt");
+        CHECK(!exists(data));
+        CHECK(tree(dir).empty());
+    }
+    for (const char *opt : {"--help", "--version"}) {
+        FLTKRetro::Application app({"tool", "Tool", "1.0", "test"});
+        // Asking for the paths before start(), as an application might.
+        CHECK(!app.settings().data_path().empty());
+        CHECK(!app.settings().store_path().empty());
+        char name[] = "tool";
+        char *o = const_cast<char *>(opt);
+        char *argv[] = {name, o, nullptr};
+        std::FILE *saved = stdout;
+        stdout = std::fopen("/dev/null", "w");
+        const int rc = app.start(2, argv);
+        std::fclose(stdout);
+        stdout = saved;
+        CHECK_EQ(rc, 0);
+        CHECK(!exists(app.settings().data_path()));
+        CHECK(tree(dir).empty());
+    }
+
+    // A normal start() writes the default theme files into the data folder.
+    {
+        FLTKRetro::Application app({"tool", "Tool", "1.0", "test"});
+        char name[] = "tool";
+        char *argv[] = {name, nullptr};
+        CHECK_EQ(app.start(1, argv), -1);
+        CHECK(exists(app.settings().data_path() + "themes"));
+    }
     std::filesystem::remove_all(dir);
 }

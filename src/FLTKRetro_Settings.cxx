@@ -10,6 +10,7 @@
 
 #include <FL/filename.H>
 
+#include <algorithm>
 #include <cstdlib>
 #include <cctype>
 #include <filesystem>
@@ -172,8 +173,24 @@ std::string Settings::path() const
 
 std::string Settings::data_path() const
 {
-    char buf[FL_PATH_MAX] = "";
-    return prefs_->get_userdata_path(buf, sizeof buf) ? buf : "";
+    // The folder FLTK's get_userdata_path() names: the settings file without
+    // its extension, ending in '/'. Unlike that call, this only names it.
+    std::string path = this->path();
+    if (path.empty()) {
+        return {};
+    }
+    std::replace(path.begin(), path.end(), '\\', '/');
+
+    const size_t slash = path.rfind('/');
+    const size_t name = slash == std::string::npos ? 0 : slash + 1;
+    const size_t dot = path.rfind('.');
+    if (dot == std::string::npos || dot < name) {
+        path += name == path.size() ? "data" : ".data";
+    }
+    else {
+        path.erase(dot);
+    }
+    return path + '/';
 }
 
 

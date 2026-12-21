@@ -235,12 +235,16 @@ public:
     [[nodiscard]] const std::string &app() const { return app_; }
 
     /**
-     * A folder for the application's own files (created if needed).
+     * A folder for the application's own files.
      *
      * On Linux this is `$XDG_CONFIG_HOME/<vendor>/<app>/`, on macOS
      * `~/Library/Preferences/<vendor>/<app>/`. Theme files go in
      * a `themes/` subdirectory; @ref store uses `store.prefs` here; other
      * files can be written with @ref write_data.
+     *
+     * Only names the folder: nothing is created on disk. The folder appears
+     * when something is written into it, such as the theme files that
+     * @ref Application::start installs or a flushed @ref store.
      * @return The user-data path, or empty on failure.
      */
     [[nodiscard]] std::string data_path() const;
@@ -248,8 +252,8 @@ public:
     /**
      * Join @p relative onto @ref data_path.
      *
-     * @p relative must be a relative path with no `..` component. The data
-     * folder is created if needed; parent directories of the result are not.
+     * @p relative must be a relative path with no `..` component. Nothing is
+     * created on disk; @ref write_data creates the parent directories.
      * @param[in] relative A path relative to the data folder, e.g. `"notes/manifest.txt"`.
      * @return The full path, or empty if @p relative is not allowed or @ref data_path failed.
      */
@@ -299,6 +303,8 @@ public:
 
     /**
      * Path of the application store file (`<data_path>/store.prefs`).
+     *
+     * Only names the file: nothing is created on disk.
      * @return The path, or empty if @ref data_path failed.
      */
     [[nodiscard]] std::string store_path() const;
